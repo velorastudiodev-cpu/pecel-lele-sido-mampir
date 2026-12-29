@@ -99,12 +99,17 @@ function randomDigits(len: number): string {
 }
 
 function resolveMenuImage(menu: MenuItem, existingFiles: Set<string>): MenuItem {
-  const localFile = menu.localImageFile || LOCAL_MENU_IMAGE_MAP[menu.slug] || `${menu.slug}.jpg`;
+  const mappedFile = LOCAL_MENU_IMAGE_MAP[menu.slug];
+  const preferredFile =
+    (menu.localImageFile && existingFiles.has(menu.localImageFile) ? menu.localImageFile : null) ||
+    (mappedFile && existingFiles.has(mappedFile) ? mappedFile : null) ||
+    (existingFiles.has(`${menu.slug}.jpg`) ? `${menu.slug}.jpg` : null);
+  const localFile = preferredFile || menu.localImageFile || mappedFile || `${menu.slug}.jpg`;
   if (menu.imageUrl) {
     return { ...menu, localImageFile: localFile };
   }
-  if (existingFiles.has(localFile)) {
-    return { ...menu, localImageFile: localFile, imageUrl: `/images/menu/${localFile}` };
+  if (preferredFile) {
+    return { ...menu, localImageFile: preferredFile, imageUrl: `/images/menu/${preferredFile}` };
   }
   return { ...menu, localImageFile: localFile };
 }
