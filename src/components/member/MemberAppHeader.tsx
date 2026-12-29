@@ -51,6 +51,7 @@ export function MemberAppHeader({ member, showPointsPill = false }: MemberAppHea
             <Link
               key={item.href}
               href={item.href}
+              prefetch
               aria-current={item.active ? 'page' : undefined}
               className={cn(
                 'relative inline-flex min-h-11 items-center text-[15px] font-semibold transition-colors',

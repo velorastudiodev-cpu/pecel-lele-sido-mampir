@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { SelfOrderClient } from '@/components/order/SelfOrderClient';
 import { getMemberById, getMenus, getStoreSettings } from '@/lib/data-store';
 import { getMemberSessionId } from '@/lib/member-session';
+import { normalizeTableCode } from '@/lib/tables';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,8 +26,7 @@ export default async function PesanPage({ searchParams }: PesanPageProps) {
   ]);
   const member = memberId ? await getMemberById(memberId) : null;
 
-  const rawMeja = params.meja?.replace(/\D/g, '');
-  const initialTable = rawMeja ? rawMeja.padStart(2, '0') : null;
+  const initialTable = normalizeTableCode(params.meja);
   const initialAddSlug = params.tambah?.trim() || null;
 
   return (

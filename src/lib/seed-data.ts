@@ -38,7 +38,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   qrisBonusMinIdr: 20000,
   qrisImageUrl: null,
   whatsappNumber: process.env.NEXT_PUBLIC_WARUNG_WA_NUMBER || null,
-  totalTables: 20,
+  totalTables: 9,
 };
 
 export const SEED_MENUS: MenuItem[] = [

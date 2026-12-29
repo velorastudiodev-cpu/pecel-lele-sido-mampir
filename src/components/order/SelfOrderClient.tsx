@@ -35,6 +35,7 @@ import {
 } from '@/lib/format';
 import { calculateEarnedPoints } from '@/lib/points';
 import { MENU_CATEGORIES } from '@/lib/seed-data';
+import { formatTableLabel, WARUNG_TABLES } from '@/lib/tables';
 import type {
   Member,
   MenuCategory,
@@ -89,8 +90,8 @@ export function SelfOrderClient({
   initialAddSlug,
 }: SelfOrderClientProps) {
   const [orderType, setOrderType] = useState<OrderType>('meja');
-  const [tableNumber, setTableNumber] = useState<string>(initialTable ?? '01');
-  // Keep table selection compact behind "Ganti Meja / Bungkus" to avoid accidental taps and bulky headers
+  const [tableNumber, setTableNumber] = useState<string>(initialTable ?? 'L1');
+  // Keep table selection compact behind "Ganti Meja" so menus appear right above the fold after QR scan
   const [editingTable, setEditingTable] = useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<'semua' | MenuCategory>('semua');
   const [searchQuery, setSearchQuery] = useState('');
@@ -105,7 +106,7 @@ export function SelfOrderClient({
   const [customerPhone, setCustomerPhone] = useState(
     member ? formatPhoneDisplay(member.phone) : ''
   );
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('tunai');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('qris');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -113,11 +114,9 @@ export function SelfOrderClient({
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
   const [refreshingOrder, setRefreshingOrder] = useState(false);
 
-  const totalTables = Math.max(1, settings.totalTables || 20);
-  const tableOptions = useMemo(
-    () => Array.from({ length: totalTables }, (_, i) => String(i + 1).padStart(2, '0')),
-    [totalTables]
-  );
+  const lesehanTables = useMemo(() => WARUNG_TABLES.filter((t) => t.zone === 'lesehan'), []);
+  const kursiTables = useMemo(() => WARUNG_TABLES.filter((t) => t.zone === 'kursi'), []);
+  const currentTableLabel = formatTableLabel(tableNumber);
 
   const openVariantPicker = useCallback((menu: MenuItem) => {
     const defaults: Record<string, string> = {};
@@ -298,8 +297,17 @@ export function SelfOrderClient({
       setSubmitError('Keranjang masih kosong. Pilih Pecel Lele, Ayam, atau minuman dulu ya.');
       return;
     }
-    if (customerName.trim().length < 2) {
-      setSubmitError('Isi nama pemesan minimal 2 huruf agar mudah dipanggil saat diantar.');
+
+    // For quick table QR ordering, allow empty name by falling back to the table label
+    const resolvedName =
+      customerName.trim().length >= 2
+        ? customerName.trim()
+        : orderType === 'meja'
+          ? `Tamu ${currentTableLabel}`
+          : '';
+
+    if (resolvedName.length < 2) {
+      setSubmitError('Isi nama pemesan minimal 2 huruf untuk pesanan bungkus.');
       return;
     }
 
@@ -311,7 +319,7 @@ export function SelfOrderClient({
         body: JSON.stringify({
           orderType,
           tableNumber: orderType === 'meja' ? tableNumber : null,
-          customerName: customerName.trim(),
+          customerName: resolvedName,
           customerPhone: customerPhone.trim() || null,
           paymentMethod,
           notes: notes.trim(),
@@ -336,7 +344,7 @@ export function SelfOrderClient({
       setMobileCartOpen(false);
       toast.success(
         data.order.orderType === 'meja'
-          ? `Pesanan Meja ${data.order.tableNumber} masuk ke dapur Mas Koko!`
+          ? `Pesanan ${formatTableLabel(data.order.tableNumber)} masuk ke dapur Mas Koko!`
           : 'Pesanan Bungkus masuk ke dapur Mas Koko!'
       );
     } catch {
@@ -348,7 +356,9 @@ export function SelfOrderClient({
 
   function buildOrderSummaryText(order: Order): string {
     const tempat =
-      order.orderType === 'meja' ? `Meja ${order.tableNumber}` : 'Bungkus / Bawa Pulang';
+      order.orderType === 'meja'
+        ? formatTableLabel(order.tableNumber)
+        : 'Bungkus / Bawa Pulang';
     const lines = [
       `Halo Mas Koko, ini ringkasan pesanan saya (${order.orderCode}):`,
       `Tempat: ${tempat}`,
@@ -376,9 +386,9 @@ export function SelfOrderClient({
     <form onSubmit={(e) => void handleSubmitOrder(e)} className="flex flex-col gap-4" noValidate>
       <div className="flex items-center justify-between border-b border-border pb-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-ink">Keranjang Pesanan</h2>
+          <h2 className="font-display text-lg font-bold text-ink">Keranjang &amp; Pembayaran</h2>
           <p className="text-xs text-ink-muted">
-            {orderType === 'meja' ? `Untuk Meja ${tableNumber}` : 'Pesanan Bungkus / Bawa Pulang'}
+            {orderType === 'meja' ? `Untuk ${currentTableLabel}` : 'Pesanan Bungkus / Bawa Pulang'}
           </p>
         </div>
         {totalItems > 0 ? (
@@ -455,46 +465,49 @@ export function SelfOrderClient({
       <div className="space-y-3 border-t border-border pt-3">
         <div>
           <label htmlFor="order-customer-name" className="block text-xs font-semibold text-ink">
-            Nama Pemesan
+            Nama Pemesan {orderType === 'meja' ? '(opsional)' : '(wajib)'}
           </label>
           <input
             id="order-customer-name"
             type="text"
-            required
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
-            placeholder="Contoh: Kang Dedi"
+            placeholder={
+              orderType === 'meja' ? `Kosongkan = Tamu ${currentTableLabel}` : 'Contoh: Kang Dedi'
+            }
             className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
           />
         </div>
 
-        <div>
-          <label htmlFor="order-customer-phone" className="block text-xs font-semibold text-ink">
-            Nomor HP Member (opsional untuk kumpul poin)
-          </label>
-          <input
-            id="order-customer-phone"
-            type="tel"
-            inputMode="tel"
-            value={customerPhone}
-            onChange={(e) => setCustomerPhone(e.target.value)}
-            placeholder="Contoh: 081234567890"
-            className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
-          />
-        </div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div>
+            <label htmlFor="order-customer-phone" className="block text-xs font-semibold text-ink">
+              No. HP Poin (opsional)
+            </label>
+            <input
+              id="order-customer-phone"
+              type="tel"
+              inputMode="tel"
+              value={customerPhone}
+              onChange={(e) => setCustomerPhone(e.target.value)}
+              placeholder="0812xxxx"
+              className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
+            />
+          </div>
 
-        <div>
-          <label htmlFor="order-notes" className="block text-xs font-semibold text-ink">
-            Catatan untuk Dapur (opsional)
-          </label>
-          <input
-            id="order-notes"
-            type="text"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Misal: sambal pedas sedang, tanpa timun"
-            className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
-          />
+          <div>
+            <label htmlFor="order-notes" className="block text-xs font-semibold text-ink">
+              Catatan Dapur (opsional)
+            </label>
+            <input
+              id="order-notes"
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Pedas sedang..."
+              className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
+            />
+          </div>
         </div>
 
         <fieldset>
@@ -604,7 +617,11 @@ export function SelfOrderClient({
               <span>Mengirim Pesanan...</span>
             </>
           ) : (
-            <span>Kirim Pesanan ke Dapur</span>
+            <span>
+              {paymentMethod === 'qris'
+                ? 'Kirim Pesanan & Bayar QRIS'
+                : 'Kirim Pesanan · Bayar Tunai'}
+            </span>
           )}
         </button>
       </div>
@@ -666,7 +683,7 @@ export function SelfOrderClient({
                 </div>
                 <h2 className="mt-2 font-display text-xl font-extrabold text-ink sm:text-2xl">
                   {activeOrder.orderType === 'meja'
-                    ? `Pesanan Meja ${activeOrder.tableNumber} sudah masuk ke dapur Mas Koko!`
+                    ? `Pesanan ${formatTableLabel(activeOrder.tableNumber)} masuk ke dapur Mas Koko!`
                     : 'Pesanan Bungkus sudah masuk ke dapur Mas Koko!'}
                 </h2>
                 <p className="mt-1 text-sm text-ink-muted">
@@ -701,6 +718,36 @@ export function SelfOrderClient({
                 </button>
               </div>
             </div>
+
+            {/* Instant payment callout right after submitting order */}
+            {activeOrder.paymentMethod === 'qris' && activeOrder.status !== 'lunas' ? (
+              <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-success/35 bg-success-tint/45 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-success">
+                    Langkah Pembayaran QRIS
+                  </p>
+                  <p className="tabular-nums mt-0.5 font-display text-xl font-extrabold text-ink">
+                    Total Bayar: {formatRupiah(activeOrder.totalIdr)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    Scan QRIS Mas Koko di kasir atau gambar samping, lalu tunjukkan bukti bayar
+                    untuk konfirmasi lunas &amp; klaim bonus poin.
+                  </p>
+                </div>
+                {settings.qrisImageUrl ? (
+                  <div className="shrink-0 rounded-xl border border-border bg-white p-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={settings.qrisImageUrl}
+                      alt="QRIS Warung Sido Mampir Mas Koko"
+                      width={120}
+                      height={120}
+                      className="h-28 w-28 object-contain"
+                    />
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
 
             <ol className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {STATUS_STEPS.map((step, idx) => {
@@ -782,33 +829,29 @@ export function SelfOrderClient({
         ) : null}
         </AnimatePresence>
 
-        {/* Locked Read-Only QR Meja Badge with optional "Ganti Meja" disclosure */}
-        <section className="rounded-3xl bg-charcoal p-5 text-bg sm:p-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-gold/20 px-3 py-1 text-xs font-bold text-gold">
+        {/* Compact single-row table bar so menu appears immediately above the fold after QR scan */}
+        <section className="rounded-2xl bg-charcoal px-4 py-3 text-bg sm:px-5 sm:py-3.5">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-start sm:gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-gold/20 px-3 py-1 text-xs font-extrabold text-gold">
                   <MapPin className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                  {orderType === 'meja' ? `Meja ${tableNumber}` : 'Bungkus / Bawa Pulang'}
+                  {orderType === 'meja' ? currentTableLabel : 'Bungkus'}
                 </span>
-                {!editingTable ? (
-                  <button
-                    type="button"
-                    onClick={() => setEditingTable(true)}
-                    className="min-h-9 rounded-lg px-2 text-xs font-semibold text-[#DFD5C9] underline underline-offset-4 hover:text-white"
-                  >
-                    Ganti Meja / Bungkus
-                  </button>
-                ) : null}
+                <h1 className="font-display text-base font-extrabold text-white sm:text-lg">
+                  {orderType === 'meja' ? 'Pilih Menu & Langsung Bayar' : 'Pesanan Bungkus'}
+                </h1>
               </div>
-              <h1 className="mt-2 font-display text-2xl font-extrabold text-white sm:text-3xl">
-                {orderType === 'meja'
-                  ? `Pesanan untuk Meja ${tableNumber}`
-                  : 'Pesanan Bungkus / Bawa Pulang'}
-              </h1>
-              <p className="mt-1 text-xs leading-relaxed text-[#DFD5C9] sm:text-sm">
-                Pilih menu dan varian, lalu kirim langsung ke dapur Mas Koko &amp; Ibu.
-              </p>
+
+              {!editingTable ? (
+                <button
+                  type="button"
+                  onClick={() => setEditingTable(true)}
+                  className="min-h-9 rounded-lg px-2 text-xs font-semibold text-[#DFD5C9] underline underline-offset-4 hover:text-white"
+                >
+                  Ganti Meja
+                </button>
+              ) : null}
             </div>
 
             <AnimatePresence>
@@ -819,21 +862,21 @@ export function SelfOrderClient({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.96 }}
                   transition={{ duration: 0.2, ease: WARM_EASE }}
-                  className="flex flex-wrap items-center gap-2 rounded-2xl bg-white/10 p-2.5"
+                  className="flex flex-wrap items-center gap-2 rounded-xl bg-white/10 p-2"
                 >
-                  <div className="inline-flex rounded-xl bg-charcoal/50 p-1">
+                  <div className="inline-flex rounded-lg bg-charcoal/50 p-1">
                     <button
                       type="button"
                       onClick={() => setOrderType('meja')}
                       aria-pressed={orderType === 'meja'}
                       className={cn(
-                        'min-h-10 rounded-lg px-3.5 text-xs font-semibold transition-colors sm:text-sm',
+                        'min-h-9 rounded-md px-3 text-xs font-semibold transition-colors',
                         orderType === 'meja'
                           ? 'bg-accent text-white'
                           : 'text-[#DFD5C9] hover:text-white'
                       )}
                     >
-                      Makan di Meja
+                      Di Meja
                     </button>
                     <button
                       type="button"
@@ -843,7 +886,7 @@ export function SelfOrderClient({
                       }}
                       aria-pressed={orderType === 'bungkus'}
                       className={cn(
-                        'min-h-10 rounded-lg px-3.5 text-xs font-semibold transition-colors sm:text-sm',
+                        'min-h-9 rounded-md px-3 text-xs font-semibold transition-colors',
                         orderType === 'bungkus'
                           ? 'bg-accent text-white'
                           : 'text-[#DFD5C9] hover:text-white'
@@ -856,7 +899,7 @@ export function SelfOrderClient({
                   {orderType === 'meja' ? (
                     <div className="flex items-center gap-2">
                       <label htmlFor="select-meja" className="sr-only">
-                        Pilih Nomor Meja
+                        Pilih Area &amp; Nomor Meja
                       </label>
                       <select
                         id="select-meja"
@@ -865,20 +908,29 @@ export function SelfOrderClient({
                           setTableNumber(e.target.value);
                           setEditingTable(false);
                         }}
-                        className="min-h-10 rounded-xl border border-white/25 bg-white px-3 py-1.5 text-sm font-bold text-ink"
+                        className="min-h-9 rounded-lg border border-white/25 bg-white px-2.5 py-1 text-xs font-bold text-ink sm:text-sm"
                       >
-                        {tableOptions.map((num) => (
-                          <option key={num} value={num}>
-                            Meja {num}
-                          </option>
-                        ))}
+                        <optgroup label="Area Lesehan (6 Meja)">
+                          {lesehanTables.map((t) => (
+                            <option key={t.code} value={t.code}>
+                              {t.label}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="Meja Kursi (3 Meja)">
+                          {kursiTables.map((t) => (
+                            <option key={t.code} value={t.code}>
+                              {t.label}
+                            </option>
+                          ))}
+                        </optgroup>
                       </select>
                       <button
                         type="button"
                         onClick={() => setEditingTable(false)}
-                        className="min-h-10 rounded-xl bg-white/15 px-3 text-xs font-semibold text-white hover:bg-white/25"
+                        className="min-h-9 rounded-lg bg-white/15 px-3 text-xs font-semibold text-white hover:bg-white/25"
                       >
-                        Kunci
+                        Selesai
                       </button>
                     </div>
                   ) : null}
@@ -889,7 +941,7 @@ export function SelfOrderClient({
         </section>
 
         {/* Main split: 2-tier Menu Catalog (left 8 cols) + Sticky Cart (right 4 cols on desktop) */}
-        <div id="daftar-menu-pesan" className="mt-6 grid grid-cols-1 gap-7 lg:grid-cols-12">
+        <div id="daftar-menu-pesan" className="mt-4 grid grid-cols-1 gap-7 lg:mt-6 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div
@@ -1189,7 +1241,7 @@ export function SelfOrderClient({
                 </div>
               </div>
               <span className="inline-flex min-h-10 items-center rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white">
-                Lanjut Pesan
+                Pesan &amp; Bayar
               </span>
             </motion.button>
           ) : (
@@ -1206,7 +1258,7 @@ export function SelfOrderClient({
                 <span>
                   Pilih menu untuk{' '}
                   <strong className="text-ink">
-                    {orderType === 'meja' ? `Meja ${tableNumber}` : 'Bungkus'}
+                    {orderType === 'meja' ? currentTableLabel : 'Bungkus'}
                   </strong>
                 </span>
               </span>

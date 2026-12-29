@@ -18,6 +18,7 @@ import { SPRING_SNAPPY, WARM_EASE } from '@/components/ui/MotionPrimitives';
 import { formatRupiah, formatTimeWIB } from '@/lib/format';
 import { playOrderBell } from '@/lib/sound';
 import { getBrowserSupabaseClient } from '@/lib/supabase/client';
+import { formatTableLabel } from '@/lib/tables';
 import type { Order, OrderStatus, StaffRole } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -82,7 +83,7 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
         }
         toast.success(
           newestNew.orderType === 'meja'
-            ? `Pesanan baru dari Meja ${newestNew.tableNumber} (${newestNew.customerName})!`
+            ? `Pesanan baru dari ${formatTableLabel(newestNew.tableNumber)} (${newestNew.customerName})!`
             : `Pesanan Bungkus baru (${newestNew.customerName})!`
         );
       }
@@ -204,7 +205,8 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
   }
 
   async function handleCopyOrder(order: Order) {
-    const label = order.orderType === 'meja' ? `Meja ${order.tableNumber}` : 'Bungkus';
+    const label =
+      order.orderType === 'meja' ? formatTableLabel(order.tableNumber) : 'Bungkus';
     const text = [
       `${label} (${order.orderCode}) - ${order.customerName}`,
       ...order.items.map(
@@ -440,7 +442,9 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="font-display text-xl font-extrabold text-ink">
-                        {order.orderType === 'meja' ? `Meja ${order.tableNumber}` : 'Bungkus'}
+                        {order.orderType === 'meja'
+                          ? formatTableLabel(order.tableNumber)
+                          : 'Bungkus'}
                       </h2>
                       <span className="font-mono text-xs font-bold text-ink-muted">
                         {order.orderCode}

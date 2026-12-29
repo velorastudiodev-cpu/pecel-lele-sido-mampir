@@ -8,6 +8,7 @@ import { getExistingLocalMenuImages, getLocalQrisImageSrc } from './local-images
 import { normalizePhoneID } from './format';
 import { computeMenuVariantDelta } from './plate-customizer';
 import { calculateEarnedPoints } from './points';
+import { formatTableLabel, normalizeTableCode } from './tables';
 import {
   DEFAULT_STORE_SETTINGS,
   LOCAL_MENU_IMAGE_MAP,
@@ -179,6 +180,28 @@ function computeVariantPriceDelta(menu: MenuItem, variantLabel: string): number 
   return computeMenuVariantDelta(menu, variantLabel);
 }
 
+const CATALOG_CACHE_TTL_MS = 60_000;
+
+interface CatalogCacheBox {
+  menus?: { data: MenuItem[]; expiresAt: number };
+  rewardsAll?: { data: RewardItem[]; expiresAt: number };
+  rewardsActive?: { data: RewardItem[]; expiresAt: number };
+  settings?: { data: StoreSettings; expiresAt: number };
+}
+
+const globalForCatalogCache = globalThis as unknown as { __smkCatalogCache?: CatalogCacheBox };
+
+function getCatalogCache(): CatalogCacheBox {
+  if (!globalForCatalogCache.__smkCatalogCache) {
+    globalForCatalogCache.__smkCatalogCache = {};
+  }
+  return globalForCatalogCache.__smkCatalogCache;
+}
+
+export function invalidateCatalogCache(): void {
+  globalForCatalogCache.__smkCatalogCache = {};
+}
+
 export async function getMenus(): Promise<MenuItem[]> {
   const existingFiles = getExistingLocalMenuImages();
   const db = getAdminSupabaseClient();
@@ -189,6 +212,11 @@ export async function getMenus(): Promise<MenuItem[]> {
       .map((m) => resolveMenuImage(m, existingFiles));
   }
 
+  const cache = getCatalogCache();
+  if (cache.menus && cache.menus.expiresAt > Date.now()) {
+    return cache.menus.data;
+  }
+
   const { data, error } = await db
     .from('menus')
     .select('*')
@@ -197,7 +225,9 @@ export async function getMenus(): Promise<MenuItem[]> {
   if (error || !data || data.length === 0) {
     return SEED_MENUS.map((m) => resolveMenuImage(m, existingFiles));
   }
-  return data.map((row) => mapDbMenu(row as Record<string, unknown>, existingFiles));
+  const mapped = data.map((row) => mapDbMenu(row as Record<string, unknown>, existingFiles));
+  cache.menus = { data: mapped, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
+  return mapped;
 }
 
 export async function getRewards(includeInactive = false): Promise<RewardItem[]> {
@@ -209,6 +239,12 @@ export async function getRewards(includeInactive = false): Promise<RewardItem[]>
       .sort((a, b) => a.sortOrder - b.sortOrder);
   }
 
+  const cache = getCatalogCache();
+  const cached = includeInactive ? cache.rewardsAll : cache.rewardsActive;
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data;
+  }
+
   let query = db.from('rewards').select('*').order('sort_order', { ascending: true });
   if (!includeInactive) {
     query = query.eq('is_active', true);
@@ -217,7 +253,11 @@ export async function getRewards(includeInactive = false): Promise<RewardItem[]>
   if (error || !data || data.length === 0) {
     return SEED_REWARDS.filter((r) => includeInactive || r.isActive);
   }
-  return data.map((row) => mapDbReward(row as Record<string, unknown>));
+  const mapped = data.map((row) => mapDbReward(row as Record<string, unknown>));
+  const entry = { data: mapped, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
+  if (includeInactive) cache.rewardsAll = entry;
+  else cache.rewardsActive = entry;
+  return mapped;
 }
 
 export async function getStoreSettings(): Promise<StoreSettings> {
@@ -231,11 +271,16 @@ export async function getStoreSettings(): Promise<StoreSettings> {
     };
   }
 
+  const cache = getCatalogCache();
+  if (cache.settings && cache.settings.expiresAt > Date.now()) {
+    return cache.settings.data;
+  }
+
   const { data } = await db.from('store_settings').select('*').eq('id', 1).maybeSingle();
   if (!data) {
     return { ...DEFAULT_STORE_SETTINGS, qrisImageUrl: localQris };
   }
-  return {
+  const mapped: StoreSettings = {
     pointUnitIdr: Number(data.point_unit_idr ?? 5000),
     qrisBonusEnabled: Boolean(data.qris_bonus_enabled ?? true),
     qrisBonusPoints: Number(data.qris_bonus_points ?? 1),
@@ -244,8 +289,10 @@ export async function getStoreSettings(): Promise<StoreSettings> {
     whatsappNumber: data.whatsapp_number
       ? String(data.whatsapp_number)
       : process.env.NEXT_PUBLIC_WARUNG_WA_NUMBER || null,
-    totalTables: Number(data.total_tables ?? 20),
+    totalTables: Number(data.total_tables ?? 9),
   };
+  cache.settings = { data: mapped, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
+  return mapped;
 }
 
 export async function authenticateOrRegisterMember(
@@ -1020,7 +1067,7 @@ export async function createOrder(
   }
 
   const cleanTable =
-    input.orderType === 'meja' ? input.tableNumber?.trim().padStart(2, '0') ?? null : null;
+    input.orderType === 'meja' ? normalizeTableCode(input.tableNumber) : null;
   const orderCode = `ORD-${randomDigits(4)}`;
   const nowIso = new Date().toISOString();
   const db = getAdminSupabaseClient();
@@ -1274,7 +1321,7 @@ export async function updateOrderStatus(params: {
         paymentMethod: order.paymentMethod,
         staffId: params.staff.id,
         orderId: order.id,
-        note: `Pesanan ${order.orderCode}${order.tableNumber ? ` (Meja ${order.tableNumber})` : ' (Bungkus)'}`,
+        note: `Pesanan ${order.orderCode}${order.tableNumber ? ` (${formatTableLabel(order.tableNumber)})` : ' (Bungkus)'}`,
       });
       earnedPoints = res.earnedPoints;
       order.pointsAwarded = true;
@@ -1398,6 +1445,7 @@ export async function upsertMenu(input: {
       .single();
 
     if (error || !data) throw new StoreError('Gagal memperbarui menu.', 400);
+    invalidateCatalogCache();
     return mapDbMenu(data as Record<string, unknown>, existingFiles);
   }
 
@@ -1419,6 +1467,7 @@ export async function upsertMenu(input: {
     .single();
 
   if (error || !data) throw new StoreError('Gagal menambah menu baru.', 400);
+  invalidateCatalogCache();
   return mapDbMenu(data as Record<string, unknown>, existingFiles);
 }
 
@@ -1435,6 +1484,7 @@ export async function deleteMenu(id: string): Promise<void> {
 
   const { error } = await db.from('menus').delete().eq('id', id);
   if (error) throw new StoreError('Gagal menghapus menu.', 400);
+  invalidateCatalogCache();
 }
 
 export async function updateSettingsAndRewards(input: {
@@ -1539,6 +1589,7 @@ export async function updateSettingsAndRewards(input: {
     }
   }
 
+  invalidateCatalogCache();
   return {
     settings: await getStoreSettings(),
     rewards: await getRewards(true),

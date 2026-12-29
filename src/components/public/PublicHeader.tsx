@@ -37,6 +37,7 @@ export function PublicHeader({ member }: PublicHeaderProps) {
           </SmoothAnchor>
           <Link
             href="/pesan"
+            prefetch
             className="min-h-11 inline-flex items-center text-[15px] font-semibold text-ink transition-colors hover:text-accent"
           >
             Pesan Meja
@@ -47,6 +48,7 @@ export function PublicHeader({ member }: PublicHeaderProps) {
           {member ? (
             <Link
               href="/member"
+              prefetch
               className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-warm"
             >
               <QrCode className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
@@ -55,6 +57,7 @@ export function PublicHeader({ member }: PublicHeaderProps) {
           ) : (
             <Link
               href="/member/masuk"
+              prefetch
               className="hidden min-h-11 items-center justify-center rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-warm sm:inline-flex"
             >
               Masuk Member
