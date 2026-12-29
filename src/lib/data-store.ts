@@ -6,6 +6,7 @@ import { getAdminSupabaseClient } from './supabase/admin';
 import { isSupabaseAdminConfigured } from './supabase/config';
 import { getExistingLocalMenuImages, getLocalQrisImageSrc } from './local-images';
 import { normalizePhoneID } from './format';
+import { computeMenuVariantDelta } from './plate-customizer';
 import { calculateEarnedPoints } from './points';
 import {
   DEFAULT_STORE_SETTINGS,
@@ -175,18 +176,7 @@ function mapDbLedger(row: Record<string, unknown>): PointLedgerEntry {
 }
 
 function computeVariantPriceDelta(menu: MenuItem, variantLabel: string): number {
-  if (!variantLabel || menu.variants.length === 0) return 0;
-  const chosenParts = variantLabel.split('·').map((s) => s.trim().toLowerCase());
-  let delta = 0;
-  for (const group of menu.variants) {
-    for (const opt of group.options) {
-      if (chosenParts.includes(opt.label.toLowerCase())) {
-        delta += opt.priceDelta;
-        break;
-      }
-    }
-  }
-  return delta;
+  return computeMenuVariantDelta(menu, variantLabel);
 }
 
 export async function getMenus(): Promise<MenuItem[]> {
@@ -1012,7 +1002,7 @@ export async function createOrder(
       throw new StoreError(`Maaf, ${menu.name} sedang habis saat ini.`, 400);
     }
     const variantLabel = reqItem.variantLabel?.trim() ?? '';
-    const unitPriceIdr = menu.priceIdr + computeVariantPriceDelta(menu, variantLabel);
+    const unitPriceIdr = Math.max(1000, menu.priceIdr + computeVariantPriceDelta(menu, variantLabel));
     const subtotalIdr = unitPriceIdr * reqItem.qty;
     totalIdr += subtotalIdr;
     preparedItems.push({

@@ -250,7 +250,7 @@ export function MenuCatalogSection({ menus }: MenuCatalogSectionProps) {
                                   strokeWidth={1.75}
                                   aria-hidden="true"
                                 />
-                                <span>Pesan</span>
+                                <span>Atur Piring</span>
                               </Link>
                             ) : (
                               <span className="text-xs font-semibold text-ink-muted">Habis</span>

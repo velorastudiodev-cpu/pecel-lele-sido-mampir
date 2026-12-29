@@ -22,9 +22,11 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { PlateCustomizerModal } from '@/components/order/PlateCustomizerModal';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { MenuImage } from '@/components/ui/MenuImage';
 import { SPRING_SHEET, SPRING_SNAPPY, WARM_EASE } from '@/components/ui/MotionPrimitives';
+import { isCustomizablePlateMenu } from '@/lib/plate-customizer';
 import {
   buildWhatsAppUrl,
   formatPhoneDisplay,
@@ -94,6 +96,7 @@ export function SelfOrderClient({
   const [searchQuery, setSearchQuery] = useState('');
 
   const [cart, setCart] = useState<CartEntry[]>([]);
+  const [plateModalMenu, setPlateModalMenu] = useState<MenuItem | null>(null);
   const [variantModalMenu, setVariantModalMenu] = useState<MenuItem | null>(null);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
@@ -142,13 +145,15 @@ export function SelfOrderClient({
     []
   );
 
-  // Support quick jump from homepage "Pesan" button (?tambah=slug)
+  // Support quick jump from homepage "Atur Piring" / "Pesan" button (?tambah=slug)
   useEffect(() => {
     if (!initialAddSlug) return;
     const found = menus.find((m) => m.slug === initialAddSlug && m.isAvailable);
     if (!found) return;
     const timer = window.setTimeout(() => {
-      if (found.variants.length > 0) {
+      if (isCustomizablePlateMenu(found)) {
+        setPlateModalMenu(found);
+      } else if (found.variants.length > 0) {
         openVariantPicker(found);
       } else {
         addItemToCart(found, '', found.priceIdr);
@@ -234,7 +239,9 @@ export function SelfOrderClient({
 
   function handleMenuClick(menu: MenuItem) {
     if (!menu.isAvailable) return;
-    if (menu.variants.length > 0) {
+    if (isCustomizablePlateMenu(menu)) {
+      setPlateModalMenu(menu);
+    } else if (menu.variants.length > 0) {
       openVariantPicker(menu);
     } else {
       addItemToCart(menu, '', menu.priceIdr);
@@ -1047,9 +1054,7 @@ export function SelfOrderClient({
                                     {menu.isAvailable ? (
                                       <>
                                         <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                                        <span>
-                                          {menu.variants.length > 0 ? 'Pilih Varian' : 'Tambah'}
-                                        </span>
+                                        <span>Atur Piring</span>
                                       </>
                                     ) : (
                                       <span>Habis</span>
@@ -1251,6 +1256,15 @@ export function SelfOrderClient({
           </motion.div>
         ) : null}
       </AnimatePresence>
+
+      {/* Interactive Visual Plate Customizer for main dishes */}
+      <PlateCustomizerModal
+        menu={plateModalMenu}
+        onClose={() => setPlateModalMenu(null)}
+        onConfirm={(chosenMenu, chosenVariant, chosenPrice) => {
+          addItemToCart(chosenMenu, chosenVariant, chosenPrice);
+        }}
+      />
 
       {/* Variant Picker Modal */}
       <AnimatePresence>

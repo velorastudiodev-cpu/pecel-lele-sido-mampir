@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "backend:check": "node scripts/setup-supabase-backend.mjs",
+    "backend:seed-staff": "node scripts/setup-supabase-backend.mjs --seed-staff"
   },
   "dependencies": {
     "@supabase/ssr": "^0.9.0",
