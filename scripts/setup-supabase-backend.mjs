@@ -120,11 +120,12 @@ async function ensureStaffAccount({ email, password, fullName, role }) {
 async function run() {
   let schemaOk = true;
   for (const table of TABLES) {
-    const { count, error } = await supabase.from(table).select('*', { count: 'exact', head: true });
+    const { error } = await supabase.from(table).select('*').limit(1);
     if (error) {
       console.error(`[FAIL] Tabel public.${table}: ${error.message}`);
       schemaOk = false;
     } else {
+      const { count } = await supabase.from(table).select('*', { count: 'exact', head: true });
       console.log(`[OK]   Tabel public.${table} (${count ?? 0} baris)`);
     }
   }
