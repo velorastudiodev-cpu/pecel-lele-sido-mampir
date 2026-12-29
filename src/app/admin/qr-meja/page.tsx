@@ -24,7 +24,8 @@ export default async function AdminQrMejaPage() {
     listPendingClaims(),
   ]);
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'http://localhost:3000';
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://pecel-lele-sido-mampir.vercel.app';
 
   return (
     <AdminShell

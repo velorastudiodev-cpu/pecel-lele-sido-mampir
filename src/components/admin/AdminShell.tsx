@@ -201,13 +201,12 @@ export function AdminShell({
         </header>
 
         {isLocalPreview ? (
-          <div className="no-print border-b border-gold/40 bg-gold-tint px-4 py-2.5 text-xs font-semibold text-gold-ink sm:px-6">
+          <div className="no-print border-b border-border bg-surface-warm/70 px-4 py-2 text-xs font-medium text-ink-muted sm:px-6">
             <p className="flex items-center gap-2">
-              <Info className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <Info className="h-3.5 w-3.5 shrink-0 text-gold-ink" strokeWidth={1.75} aria-hidden="true" />
               <span>
-                Mode Preview Lokal: data tersimpan di file lokal (.local-dev-store.json). Isi
-                NEXT_PUBLIC_SUPABASE_URL &amp; SUPABASE_SERVICE_ROLE_KEY di .env.local untuk
-                sinkronisasi Realtime permanen.
+                Mode Simulasi Operasional · Data uji bersifat sementara hingga server kasir
+                dihubungkan.
               </span>
             </p>
           </div>

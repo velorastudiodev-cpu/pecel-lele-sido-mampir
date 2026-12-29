@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
+  ArrowLeft,
   CheckCircle2,
   ClipboardCopy,
   Loader2,
+  MapPin,
   MessageCircle,
   Minus,
   Plus,
@@ -21,7 +23,6 @@ import {
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { MenuImage } from '@/components/ui/MenuImage';
-import { MobileBottomNav } from '@/components/ui/MobileBottomNav';
 import {
   buildWhatsAppUrl,
   formatPhoneDisplay,
@@ -72,6 +73,10 @@ function getStatusIndex(status: OrderStatus): number {
   return idx === -1 ? 0 : idx;
 }
 
+function isMainDish(cat: MenuCategory): boolean {
+  return cat === 'paket-nasi' || cat === 'lauk-saja';
+}
+
 export function SelfOrderClient({
   menus,
   settings,
@@ -79,8 +84,10 @@ export function SelfOrderClient({
   initialTable,
   initialAddSlug,
 }: SelfOrderClientProps) {
-  const [orderType, setOrderType] = useState<OrderType>(initialTable ? 'meja' : 'meja');
+  const [orderType, setOrderType] = useState<OrderType>('meja');
   const [tableNumber, setTableNumber] = useState<string>(initialTable ?? '01');
+  // Lock table selection behind explicit "Ganti Meja" button when arrived via QR code
+  const [editingTable, setEditingTable] = useState<boolean>(!initialTable);
   const [selectedCategory, setSelectedCategory] = useState<'semua' | MenuCategory>('semua');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -182,7 +189,6 @@ export function SelfOrderClient({
     return () => window.clearInterval(id);
   }, [activeOrder]);
 
-  // Close dialogs with Escape key (R-32)
   useEffect(() => {
     if (!variantModalMenu && !mobileCartOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -204,6 +210,15 @@ export function SelfOrderClient({
       return m.name.toLowerCase().includes(q) || m.description.toLowerCase().includes(q);
     });
   }, [menus, selectedCategory, searchQuery]);
+
+  const flagshipMenus = useMemo(
+    () => filteredMenus.filter((m) => isMainDish(m.category)),
+    [filteredMenus]
+  );
+  const compactMenus = useMemo(
+    () => filteredMenus.filter((m) => !isMainDish(m.category)),
+    [filteredMenus]
+  );
 
   const totalItems = useMemo(() => cart.reduce((acc, it) => acc + it.qty, 0), [cart]);
   const totalIdr = useMemo(
@@ -431,7 +446,7 @@ export function SelfOrderClient({
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
             placeholder="Contoh: Kang Dedi"
-            className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none"
+            className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
           />
         </div>
 
@@ -446,7 +461,7 @@ export function SelfOrderClient({
             value={customerPhone}
             onChange={(e) => setCustomerPhone(e.target.value)}
             placeholder="Contoh: 081234567890"
-            className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none"
+            className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
           />
         </div>
 
@@ -460,7 +475,7 @@ export function SelfOrderClient({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Misal: sambal pedas sedang, tanpa timun"
-            className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none"
+            className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
           />
         </div>
 
@@ -579,10 +594,19 @@ export function SelfOrderClient({
   );
 
   return (
-    <div className="min-h-screen bg-bg pb-36 md:pb-12">
+    <div className="min-h-screen bg-bg pb-24 lg:pb-12">
       <header className="sticky top-0 z-30 border-b border-border bg-bg/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10">
-          <BrandLogo compact />
+          <div className="flex items-center gap-2">
+            <Link
+              href="/"
+              aria-label="Kembali ke beranda"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface text-ink hover:bg-surface-warm lg:hidden"
+            >
+              <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </Link>
+            <BrandLogo compact />
+          </div>
           <div className="flex items-center gap-2">
             <Link
               href={member ? '/member' : '/member/masuk'}
@@ -595,12 +619,12 @@ export function SelfOrderClient({
         </div>
       </header>
 
-      <main id="konten-utama" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+      <main id="konten-utama" className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-10 lg:py-8">
         {/* Active order live status tracker */}
         {activeOrder ? (
           <section
             aria-label="Status pesanan aktif"
-            className="mb-7 rounded-3xl border-2 border-success/40 bg-surface p-5 sm:p-6"
+            className="mb-6 rounded-3xl border-2 border-success/40 bg-surface p-5 sm:p-6"
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
@@ -733,77 +757,105 @@ export function SelfOrderClient({
           </section>
         ) : null}
 
-        {/* Table / Bungkus Context Banner */}
+        {/* Locked Read-Only QR Meja Badge with optional "Ganti Meja" disclosure */}
         <section className="rounded-3xl bg-charcoal p-5 text-bg sm:p-6">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-gold">
-                Pesan Mandiri Tanpa Antre
-              </p>
-              <h1 className="mt-1 font-display text-2xl font-extrabold text-white sm:text-3xl">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-gold/20 px-3 py-1 text-xs font-bold text-gold">
+                  <MapPin className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  {orderType === 'meja' ? `Meja ${tableNumber}` : 'Bungkus / Bawa Pulang'}
+                </span>
+                {!editingTable ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditingTable(true)}
+                    className="min-h-9 rounded-lg px-2 text-xs font-semibold text-[#DFD5C9] underline underline-offset-4 hover:text-white"
+                  >
+                    Ganti Meja / Bungkus
+                  </button>
+                ) : null}
+              </div>
+              <h1 className="mt-2 font-display text-2xl font-extrabold text-white sm:text-3xl">
                 {orderType === 'meja'
                   ? `Pesanan untuk Meja ${tableNumber}`
                   : 'Pesanan Bungkus / Bawa Pulang'}
               </h1>
-              <p className="mt-1 text-sm text-[#DFD5C9]">
-                Pilih menu, tentukan pilihan Paha/Dada atau Nasi Uduk/Putih, lalu kirim langsung ke
-                HP dapur Mas Koko &amp; Ibu.
+              <p className="mt-1 text-xs leading-relaxed text-[#DFD5C9] sm:text-sm">
+                Pilih menu dan varian, lalu kirim langsung ke dapur Mas Koko &amp; Ibu.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex rounded-xl bg-white/10 p-1">
-                <button
-                  type="button"
-                  onClick={() => setOrderType('meja')}
-                  aria-pressed={orderType === 'meja'}
-                  className={cn(
-                    'min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors',
-                    orderType === 'meja' ? 'bg-accent text-white' : 'text-[#DFD5C9] hover:text-white'
-                  )}
-                >
-                  Makan di Meja
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOrderType('bungkus')}
-                  aria-pressed={orderType === 'bungkus'}
-                  className={cn(
-                    'min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors',
-                    orderType === 'bungkus'
-                      ? 'bg-accent text-white'
-                      : 'text-[#DFD5C9] hover:text-white'
-                  )}
-                >
-                  Bungkus
-                </button>
-              </div>
-
-              {orderType === 'meja' ? (
-                <div className="flex items-center gap-2">
-                  <label htmlFor="select-meja" className="text-xs font-semibold text-[#DFD5C9]">
-                    Nomor Meja:
-                  </label>
-                  <select
-                    id="select-meja"
-                    value={tableNumber}
-                    onChange={(e) => setTableNumber(e.target.value)}
-                    className="min-h-11 rounded-xl border border-white/25 bg-white px-3 py-2 text-sm font-bold text-ink"
+            {editingTable ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white/10 p-2.5">
+                <div className="inline-flex rounded-xl bg-charcoal/50 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setOrderType('meja')}
+                    aria-pressed={orderType === 'meja'}
+                    className={cn(
+                      'min-h-10 rounded-lg px-3.5 text-xs font-semibold transition-colors sm:text-sm',
+                      orderType === 'meja'
+                        ? 'bg-accent text-white'
+                        : 'text-[#DFD5C9] hover:text-white'
+                    )}
                   >
-                    {tableOptions.map((num) => (
-                      <option key={num} value={num}>
-                        Meja {num}
-                      </option>
-                    ))}
-                  </select>
+                    Makan di Meja
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOrderType('bungkus');
+                      setEditingTable(false);
+                    }}
+                    aria-pressed={orderType === 'bungkus'}
+                    className={cn(
+                      'min-h-10 rounded-lg px-3.5 text-xs font-semibold transition-colors sm:text-sm',
+                      orderType === 'bungkus'
+                        ? 'bg-accent text-white'
+                        : 'text-[#DFD5C9] hover:text-white'
+                    )}
+                  >
+                    Bungkus
+                  </button>
                 </div>
-              ) : null}
-            </div>
+
+                {orderType === 'meja' ? (
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="select-meja" className="sr-only">
+                      Pilih Nomor Meja
+                    </label>
+                    <select
+                      id="select-meja"
+                      value={tableNumber}
+                      onChange={(e) => {
+                        setTableNumber(e.target.value);
+                        setEditingTable(false);
+                      }}
+                      className="min-h-10 rounded-xl border border-white/25 bg-white px-3 py-1.5 text-sm font-bold text-ink"
+                    >
+                      {tableOptions.map((num) => (
+                        <option key={num} value={num}>
+                          Meja {num}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setEditingTable(false)}
+                      className="min-h-10 rounded-xl bg-white/15 px-3 text-xs font-semibold text-white hover:bg-white/25"
+                    >
+                      Kunci
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </section>
 
-        {/* Main split: Menu Catalog (left 8 cols) + Sticky Cart (right 4 cols on desktop) */}
-        <div className="mt-7 grid grid-cols-1 gap-7 lg:grid-cols-12">
+        {/* Main split: 2-tier Menu Catalog (left 8 cols) + Sticky Cart (right 4 cols on desktop) */}
+        <div className="mt-6 grid grid-cols-1 gap-7 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div
@@ -848,7 +900,7 @@ export function SelfOrderClient({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari menu..."
-                  className="min-h-11 w-full rounded-full border border-border bg-surface py-2 pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+                  className="min-h-11 w-full rounded-full border border-border bg-surface py-2 pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
                 />
               </div>
             </div>
@@ -870,77 +922,155 @@ export function SelfOrderClient({
                 </button>
               </div>
             ) : (
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {filteredMenus.map((menu) => {
-                  const inCartCount = cart
-                    .filter((c) => c.menu.id === menu.id)
-                    .reduce((acc, c) => acc + c.qty, 0);
+              <div className="mt-5 space-y-7">
+                {/* Tier 1: Flagship main dishes */}
+                {flagshipMenus.length > 0 ? (
+                  <div>
+                    {selectedCategory === 'semua' ? (
+                      <h2 className="mb-3 font-display text-base font-bold text-ink">
+                        Hidangan Utama
+                      </h2>
+                    ) : null}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      {flagshipMenus.map((menu) => {
+                        const inCartCount = cart
+                          .filter((c) => c.menu.id === menu.id)
+                          .reduce((acc, c) => acc + c.qty, 0);
 
-                  return (
-                    <article
-                      key={menu.id}
-                      className={cn(
-                        'flex flex-col rounded-2xl border border-border bg-surface p-3.5',
-                        !menu.isAvailable && 'opacity-65'
-                      )}
-                    >
-                      <MenuImage
-                        src={menu.imageUrl}
-                        alt={menu.name}
-                        category={menu.category}
-                        localFileHint={menu.localImageFile}
-                        className="rounded-xl"
-                      />
-                      <div className="mt-3 flex flex-1 flex-col px-0.5">
-                        <div className="flex items-center justify-between gap-2">
-                          {menu.badge ? (
-                            <span className="rounded-full bg-gold-tint px-2.5 py-0.5 text-xs font-bold text-gold-ink">
-                              {menu.badge}
-                            </span>
-                          ) : (
-                            <span />
-                          )}
-                          {inCartCount > 0 ? (
-                            <span className="tabular-nums rounded-full bg-success-tint px-2.5 py-0.5 text-xs font-bold text-success">
-                              Di keranjang: {inCartCount}
-                            </span>
-                          ) : null}
-                        </div>
-
-                        <h2 className="mt-1.5 font-display text-base font-bold text-ink">
-                          {menu.name}
-                        </h2>
-                        <p className="mt-1 flex-1 text-xs leading-relaxed text-ink-muted">
-                          {menu.description}
-                        </p>
-
-                        <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
-                          <span className="tabular-nums font-display text-base font-extrabold text-accent">
-                            {formatRupiah(menu.priceIdr)}
-                            {menu.variants.some((g) => g.options.some((o) => o.priceDelta > 0))
-                              ? '+'
-                              : ''}
-                          </span>
-                          <button
-                            type="button"
-                            disabled={!menu.isAvailable}
-                            onClick={() => handleMenuClick(menu)}
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover disabled:bg-surface-warm disabled:text-ink-muted"
-                          >
-                            {menu.isAvailable ? (
-                              <>
-                                <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                                <span>{menu.variants.length > 0 ? 'Pilih Varian' : 'Tambah'}</span>
-                              </>
-                            ) : (
-                              <span>Habis</span>
+                        return (
+                          <article
+                            key={menu.id}
+                            className={cn(
+                              'group flex flex-col rounded-2xl border border-border bg-surface p-3.5',
+                              !menu.isAvailable && 'opacity-65'
                             )}
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
+                          >
+                            <MenuImage
+                              src={menu.imageUrl}
+                              alt={menu.name}
+                              category={menu.category}
+                              className="rounded-xl"
+                            />
+                            <div className="mt-3 flex flex-1 flex-col px-0.5">
+                              <div className="flex items-center justify-between gap-2">
+                                {menu.badge ? (
+                                  <span className="rounded-full bg-gold-tint px-2.5 py-0.5 text-xs font-bold text-gold-ink">
+                                    {menu.badge}
+                                  </span>
+                                ) : (
+                                  <span />
+                                )}
+                                {inCartCount > 0 ? (
+                                  <span className="tabular-nums rounded-full bg-success-tint px-2.5 py-0.5 text-xs font-bold text-success">
+                                    Di keranjang: {inCartCount}
+                                  </span>
+                                ) : null}
+                              </div>
+
+                              <h3 className="mt-1.5 font-display text-base font-bold text-ink">
+                                {menu.name}
+                              </h3>
+                              <p className="mt-1 flex-1 text-xs leading-relaxed text-ink-muted">
+                                {menu.description}
+                              </p>
+
+                              <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
+                                <span className="tabular-nums font-display text-base font-extrabold text-accent">
+                                  {formatRupiah(menu.priceIdr)}
+                                  {menu.variants.some((g) => g.options.some((o) => o.priceDelta > 0))
+                                    ? '+'
+                                    : ''}
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={!menu.isAvailable}
+                                  onClick={() => handleMenuClick(menu)}
+                                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover disabled:bg-surface-warm disabled:text-ink-muted"
+                                >
+                                  {menu.isAvailable ? (
+                                    <>
+                                      <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                                      <span>
+                                        {menu.variants.length > 0 ? 'Pilih Varian' : 'Tambah'}
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <span>Habis</span>
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Tier 2: Compact list rows for side dishes & drinks */}
+                {compactMenus.length > 0 ? (
+                  <div>
+                    {selectedCategory === 'semua' ? (
+                      <h2 className="mb-3 font-display text-base font-bold text-ink">
+                        Tambahan, Jeroan &amp; Minuman
+                      </h2>
+                    ) : null}
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      {compactMenus.map((menu) => {
+                        const inCartCount = cart
+                          .filter((c) => c.menu.id === menu.id)
+                          .reduce((acc, c) => acc + c.qty, 0);
+
+                        return (
+                          <article
+                            key={menu.id}
+                            className={cn(
+                              'group flex items-center gap-3 rounded-2xl border border-border bg-surface p-2.5 pr-3',
+                              !menu.isAvailable && 'opacity-65'
+                            )}
+                          >
+                            <MenuImage
+                              src={menu.imageUrl}
+                              alt={menu.name}
+                              category={menu.category}
+                              variant="thumb"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <h3 className="truncate font-display text-sm font-bold text-ink">
+                                  {menu.name}
+                                </h3>
+                                {inCartCount > 0 ? (
+                                  <span className="tabular-nums shrink-0 rounded-full bg-success-tint px-2 py-0.5 text-[10px] font-bold text-success">
+                                    {inCartCount}x
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p className="line-clamp-1 text-xs text-ink-muted">
+                                {menu.description}
+                              </p>
+                              <p className="tabular-nums mt-0.5 text-sm font-bold text-accent">
+                                {formatRupiah(menu.priceIdr)}
+                                {menu.variants.some((g) => g.options.some((o) => o.priceDelta > 0))
+                                  ? '+'
+                                  : ''}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={!menu.isAvailable}
+                              onClick={() => handleMenuClick(menu)}
+                              aria-label={`Tambah ${menu.name}`}
+                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-white transition-colors hover:bg-accent-hover disabled:bg-surface-warm disabled:text-ink-muted"
+                            >
+                              <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                            </button>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
               </div>
             )}
           </div>
@@ -954,26 +1084,47 @@ export function SelfOrderClient({
         </div>
       </main>
 
-      {/* Floating mobile cart bar positioned cleanly above MobileBottomNav */}
-      {totalItems > 0 ? (
-        <div className="fixed inset-x-4 bottom-[74px] z-30 lg:hidden">
+      {/* Dedicated sticky floating checkout bar on mobile (replaces distracting general bottom nav) */}
+      <div
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur-sm lg:hidden"
+        style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
+      >
+        {totalItems > 0 ? (
           <button
             type="button"
             onClick={() => setMobileCartOpen(true)}
-            className="flex min-h-13 w-full items-center justify-between rounded-2xl bg-charcoal px-4 py-3 text-white shadow-lg"
+            className="flex min-h-13 w-full items-center justify-between gap-3 rounded-2xl bg-charcoal px-4 py-2.5 text-white shadow-md"
           >
-            <span className="flex items-center gap-2.5 text-sm font-semibold">
-              <span className="tabular-nums flex h-7 min-w-7 items-center justify-center rounded-lg bg-accent px-2 text-xs font-bold">
-                {totalItems}
+            <div className="flex items-center gap-3">
+              <span className="tabular-nums flex h-8 min-w-8 items-center justify-center rounded-xl bg-gold px-2 text-xs font-extrabold text-charcoal">
+                {totalItems} item
               </span>
-              <span>Lihat Keranjang</span>
-            </span>
-            <span className="tabular-nums font-display text-base font-extrabold text-gold">
-              {formatRupiah(totalIdr)}
+              <div className="text-left leading-tight">
+                <p className="text-[11px] text-[#DFD5C9]">Total sementara</p>
+                <p className="tabular-nums font-display text-base font-extrabold text-white">
+                  {formatRupiah(totalIdr)}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex min-h-10 items-center rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white">
+              Lanjut Pesan
             </span>
           </button>
-        </div>
-      ) : null}
+        ) : (
+          <div className="flex items-center justify-between gap-3 text-xs text-ink-muted">
+            <span className="flex items-center gap-2 font-medium">
+              <ShoppingBag className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
+              <span>
+                Pilih menu untuk{' '}
+                <strong className="text-ink">
+                  {orderType === 'meja' ? `Meja ${tableNumber}` : 'Bungkus'}
+                </strong>
+              </span>
+            </span>
+            <span className="tabular-nums font-semibold text-ink-muted">0 item</span>
+          </div>
+        )}
+      </div>
 
       {/* Mobile Cart Sheet */}
       {mobileCartOpen ? (
@@ -1090,11 +1241,6 @@ export function SelfOrderClient({
           </div>
         </div>
       ) : null}
-
-      <MobileBottomNav
-        cartCount={totalItems}
-        memberPoints={member ? member.pointsBalance : null}
-      />
     </div>
   );
 }

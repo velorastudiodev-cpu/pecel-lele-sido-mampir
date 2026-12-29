@@ -246,7 +246,7 @@ export function MenuManagerClient({ initialMenus, initialSettings }: MenuManager
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Contoh: Paket Pecel Lele + Nasi"
-                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
                 />
               </div>
 
@@ -258,7 +258,7 @@ export function MenuManagerClient({ initialMenus, initialSettings }: MenuManager
                   id="menu-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as MenuCategory)}
-                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3 py-2 text-sm font-semibold text-ink focus:border-accent focus:bg-surface focus:outline-none"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3 py-2 text-sm font-semibold text-ink focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
                 >
                   {EDITABLE_CATEGORIES.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -282,7 +282,7 @@ export function MenuManagerClient({ initialMenus, initialSettings }: MenuManager
                   required
                   value={priceIdr}
                   onChange={(e) => setPriceIdr(e.target.value)}
-                  className="tabular-nums mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm font-bold text-ink focus:border-accent focus:bg-surface focus:outline-none"
+                  className="tabular-nums mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm font-bold text-ink focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
                 />
               </div>
 
@@ -296,7 +296,7 @@ export function MenuManagerClient({ initialMenus, initialSettings }: MenuManager
                   value={badge}
                   onChange={(e) => setBadge(e.target.value)}
                   placeholder="Favorit / Spesial"
-                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
                 />
               </div>
             </div>
@@ -311,7 +311,7 @@ export function MenuManagerClient({ initialMenus, initialSettings }: MenuManager
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Sudah termasuk Sambal Terasi Uleg Dadakan & Lalapan segar."
-                className="mt-1 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
               />
             </div>
 

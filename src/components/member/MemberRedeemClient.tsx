@@ -14,6 +14,19 @@ interface MemberRedeemClientProps {
   rewards: RewardItem[];
 }
 
+const REWARD_PHOTO_MAP: Record<string, string> = {
+  'gratis-es-teh-manis': '/images/menu/es-teh.jpg',
+  'gratis-tahu-tempe': '/images/menu/tahu-tempe.jpg',
+  'gratis-es-jeruk': '/images/menu/es-jeruk.jpg',
+  'gratis-nasi': '/images/menu/nasi-uduk.jpg',
+  'gratis-kepala-bebek': '/images/menu/kepala-bebek.jpg',
+  'gratis-ati-ampela-es-teh': '/images/menu/usus-goreng.jpg',
+  'gratis-lauk-pecel-lele': '/images/menu/lele-saja.jpg',
+  'gratis-paket-pecel-lele': '/images/menu/paket-pecel-lele.jpg',
+  'gratis-paket-pecel-ayam': '/images/menu/paket-pecel-ayam.jpg',
+  'gratis-paket-bebek': '/images/menu/paket-bebek.jpg',
+};
+
 function formatCountdown(secondsLeft: number): string {
   const safe = Math.max(0, secondsLeft);
   const mins = Math.floor(safe / 60);
@@ -307,9 +320,23 @@ export function MemberRedeemClient({
                     )}
                   >
                     <div className="flex items-start gap-3.5">
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface-warm text-accent">
-                        <UtensilsCrossed className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                      </span>
+                      {reward.imageUrl || REWARD_PHOTO_MAP[reward.slug] ? (
+                        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-surface-warm">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={reward.imageUrl || REWARD_PHOTO_MAP[reward.slug]}
+                            alt={reward.title}
+                            width={128}
+                            height={128}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-surface-warm text-accent">
+                          <UtensilsCrossed className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                        </span>
+                      )}
                       <div className="min-w-0 flex-1">
                         <span className="tabular-nums inline-flex rounded-full bg-gold-tint px-2.5 py-0.5 text-xs font-bold text-gold-ink">
                           {reward.pointsCost} Poin

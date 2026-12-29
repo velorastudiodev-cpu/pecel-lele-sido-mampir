@@ -499,58 +499,77 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
                 </div>
 
                 {order.status !== 'lunas' && order.status !== 'dibatalkan' ? (
-                  <div className="mt-4 flex flex-wrap gap-2">
+                  <div className="mt-4 space-y-2.5">
+                    {/* Single big progressive stage button to eliminate fat-finger mistakes in busy kitchen */}
                     {order.status === 'baru' ? (
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => void handleStatusChange(order, 'dimasak')}
-                        className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-gold px-3.5 py-2 text-xs font-bold text-charcoal hover:opacity-90 disabled:opacity-55 sm:text-sm"
+                        className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gold px-4 py-3 text-base font-extrabold text-charcoal transition-opacity hover:opacity-90 disabled:opacity-55"
                       >
-                        <Flame className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                        <span>Mulai Masak</span>
+                        <Flame className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                        <span>{busy ? 'Memperbarui...' : 'Mulai Masak'}</span>
                       </button>
                     ) : null}
 
-                    {order.status === 'baru' || order.status === 'dimasak' ? (
+                    {order.status === 'dimasak' ? (
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => void handleStatusChange(order, 'diantar')}
-                        className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-charcoal px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-55 sm:text-sm"
+                        className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-charcoal px-4 py-3 text-base font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-55"
                       >
-                        <Truck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                        <span>Siap Antar</span>
+                        <Truck className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                        <span>{busy ? 'Memperbarui...' : 'Selesai Masak · Siap Antar'}</span>
                       </button>
                     ) : null}
 
-                    {isAdmin ? (
+                    {order.status === 'diantar' && isAdmin ? (
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() =>
                           void handleStatusChange(order, 'lunas', Boolean(order.memberId))
                         }
-                        className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-success px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-55 sm:text-sm"
+                        className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-success px-4 py-3 text-base font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-55"
                       >
-                        <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        <CheckCircle2 className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
                         <span>
-                          {order.memberId && !order.pointsAwarded
-                            ? 'Lunas + Catat Poin'
-                            : 'Tandai Lunas'}
+                          {busy
+                            ? 'Memproses...'
+                            : order.memberId && !order.pointsAwarded
+                              ? 'Konfirmasi Lunas & Catat Poin'
+                              : 'Konfirmasi Lunas'}
                         </span>
                       </button>
                     ) : null}
 
+                    {order.status === 'diantar' && !isAdmin ? (
+                      <div className="rounded-xl bg-success-tint px-3.5 py-2.5 text-center text-xs font-bold text-success">
+                        Sudah Siap Antar · Menunggu Pelunasan di Kasir
+                      </div>
+                    ) : null}
+
                     {isAdmin ? (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void handleStatusChange(order, 'dibatalkan')}
-                        className="min-h-11 rounded-xl border border-border bg-bg px-3.5 py-2 text-xs font-semibold text-error hover:bg-[#FEF2F2] disabled:opacity-55"
-                      >
-                        Batal
-                      </button>
+                      <div className="flex justify-end pt-0.5">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `Batalkan pesanan ${order.orderCode} atas nama ${order.customerName}?`
+                              )
+                            ) {
+                              void handleStatusChange(order, 'dibatalkan');
+                            }
+                          }}
+                          className="min-h-10 rounded-lg px-2.5 text-xs font-semibold text-ink-muted underline-offset-4 hover:text-error hover:underline disabled:opacity-55"
+                        >
+                          Batalkan pesanan ini
+                        </button>
+                      </div>
                     ) : null}
                   </div>
                 ) : null}

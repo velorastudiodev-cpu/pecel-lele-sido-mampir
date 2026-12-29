@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, ShoppingBag, X } from 'lucide-react';
+import { Plus, Search, ShoppingBag, X } from 'lucide-react';
 import { MenuImage } from '@/components/ui/MenuImage';
 import { formatRupiah } from '@/lib/format';
 import { MENU_CATEGORIES } from '@/lib/seed-data';
@@ -28,6 +28,10 @@ function formatMenuPriceLabel(menu: MenuItem): string {
   return formatRupiah(menu.priceIdr);
 }
 
+function isMainDish(cat: MenuCategory): boolean {
+  return cat === 'paket-nasi' || cat === 'lauk-saja';
+}
+
 export function MenuCatalogSection({ menus }: MenuCatalogSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<'semua' | MenuCategory>('semua');
   const [query, setQuery] = useState('');
@@ -45,50 +49,57 @@ export function MenuCatalogSection({ menus }: MenuCatalogSectionProps) {
     });
   }, [menus, selectedCategory, query]);
 
+  const flagshipItems = useMemo(
+    () => filteredMenus.filter((m) => isMainDish(m.category)),
+    [filteredMenus]
+  );
+  const compactItems = useMemo(
+    () => filteredMenus.filter((m) => !isMainDish(m.category)),
+    [filteredMenus]
+  );
+
   return (
     <section
       id="menu"
-      className="scroll-mt-20 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10 lg:py-16"
+      className="scroll-mt-20 mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10 lg:py-16"
     >
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h2 className="font-display text-[26px] font-bold leading-[1.18] tracking-[-0.02em] text-ink sm:text-[34px]">
             Menu Andalan &amp; Daftar Harga
           </h2>
-          <p className="mt-1.5 text-[15px] text-ink-muted sm:text-base">
-            Semua menu lauk utama sudah termasuk Sambal Terasi Uleg Dadakan &amp; Lalapan segar.
+          <p className="mt-1.5 text-[14.5px] text-ink-muted sm:text-base">
+            Semua lauk utama sudah termasuk Sambal Terasi Uleg Dadakan &amp; Lalapan segar.
           </p>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative w-full sm:w-56">
-            <label htmlFor="cari-menu-publik" className="sr-only">
-              Cari nama menu
-            </label>
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            <input
-              id="cari-menu-publik"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari menu..."
-              className="min-h-11 w-full rounded-full border border-border bg-surface py-2 pl-10 pr-9 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label="Hapus pencarian menu"
-                className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted hover:bg-surface-warm hover:text-ink"
-              >
-                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            ) : null}
-          </div>
+        <div className="relative w-full sm:w-60">
+          <label htmlFor="cari-menu-publik" className="sr-only">
+            Cari nama menu
+          </label>
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <input
+            id="cari-menu-publik"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari lele, bebek, es jeruk..."
+            className="min-h-11 w-full rounded-full border border-border bg-surface py-2 pl-10 pr-9 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Hapus pencarian menu"
+              className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted hover:bg-surface-warm hover:text-ink"
+            >
+              <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -139,74 +150,149 @@ export function MenuCatalogSection({ menus }: MenuCatalogSectionProps) {
           </button>
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredMenus.map((item) => {
-            const companion = LAUK_COMPANION_NOTE[item.slug];
-            return (
-              <article
-                key={item.id}
-                className={cn(
-                  'group flex flex-col rounded-2xl border border-border bg-surface p-3.5 transition-shadow hover:shadow-[0_2px_12px_rgba(31,24,20,0.06)]',
-                  !item.isAvailable && 'opacity-70'
-                )}
-              >
-                <MenuImage
-                  src={item.imageUrl}
-                  alt={item.name}
-                  category={item.category}
-                  localFileHint={item.localImageFile}
-                  className="rounded-xl"
-                />
+        <div className="mt-6 space-y-8">
+          {/* Tier 1: Flagship main dishes (Paket Nasi & Lauk Saja) in appetizing photographic 3x2 grid */}
+          {flagshipItems.length > 0 ? (
+            <div>
+              {selectedCategory === 'semua' ? (
+                <h3 className="mb-3.5 font-display text-lg font-bold text-ink">
+                  Hidangan Utama (Paket &amp; Lauk)
+                </h3>
+              ) : null}
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {flagshipItems.map((item) => {
+                  const companion = LAUK_COMPANION_NOTE[item.slug];
+                  return (
+                    <article
+                      key={item.id}
+                      className={cn(
+                        'group flex flex-col rounded-2xl border border-border bg-surface p-3.5 transition-shadow hover:shadow-[0_2px_12px_rgba(31,24,20,0.06)]',
+                        !item.isAvailable && 'opacity-70'
+                      )}
+                    >
+                      <MenuImage
+                        src={item.imageUrl}
+                        alt={item.name}
+                        category={item.category}
+                        localFileHint={item.localImageFile}
+                        className="rounded-xl"
+                      />
 
-                <div className="mt-3.5 flex flex-1 flex-col px-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {item.badge ? (
-                      <span className="inline-flex rounded-full bg-gold-tint px-2.5 py-0.5 text-xs font-bold text-gold-ink">
-                        {item.badge}
-                      </span>
-                    ) : null}
-                    {!item.isAvailable ? (
-                      <span className="inline-flex rounded-full bg-surface-warm px-2.5 py-0.5 text-xs font-semibold text-error">
-                        Habis Sementara
-                      </span>
-                    ) : null}
-                  </div>
+                      <div className="mt-3.5 flex flex-1 flex-col px-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {item.badge ? (
+                            <span className="inline-flex rounded-full bg-gold-tint px-2.5 py-0.5 text-xs font-bold text-gold-ink">
+                              {item.badge}
+                            </span>
+                          ) : null}
+                          {!item.isAvailable ? (
+                            <span className="inline-flex rounded-full bg-surface-warm px-2.5 py-0.5 text-xs font-semibold text-error">
+                              Habis Sementara
+                            </span>
+                          ) : null}
+                        </div>
 
-                  <h3 className="mt-1.5 font-display text-lg font-bold leading-snug text-ink">
-                    {item.name}
+                        <h4 className="mt-1.5 font-display text-lg font-bold leading-snug text-ink">
+                          {item.name}
+                        </h4>
+                        <p className="mt-1 flex-1 text-sm leading-relaxed text-ink-muted">
+                          {item.description}
+                        </p>
+
+                        <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
+                          <div>
+                            <p className="tabular-nums text-[17px] font-bold text-accent">
+                              {formatMenuPriceLabel(item)}
+                            </p>
+                            {companion ? (
+                              <p className="tabular-nums text-xs font-medium text-ink-muted">
+                                {companion}
+                              </p>
+                            ) : null}
+                          </div>
+
+                          {item.isAvailable ? (
+                            <Link
+                              href={`/pesan?tambah=${encodeURIComponent(item.slug)}`}
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-bg px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white"
+                            >
+                              <ShoppingBag
+                                className="h-3.5 w-3.5"
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                              <span>Pesan</span>
+                            </Link>
+                          ) : (
+                            <span className="text-xs font-semibold text-ink-muted">Habis</span>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Tier 2: Compact rows for Tambahan, Jeroan & Minuman (cuts mobile scroll >50%, zero orphan grid) */}
+          {compactItems.length > 0 ? (
+            <div>
+              {selectedCategory === 'semua' ? (
+                <div className="mb-3.5 flex items-baseline justify-between gap-2">
+                  <h3 className="font-display text-lg font-bold text-ink">
+                    Tambahan, Jeroan &amp; Minuman
                   </h3>
-                  <p className="mt-1 flex-1 text-sm leading-relaxed text-ink-muted">
-                    {item.description}
-                  </p>
-
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
-                    <div>
-                      <p className="tabular-nums text-[17px] font-bold text-accent">
+                  <span className="text-xs font-semibold text-ink-muted">
+                    {compactItems.length} pilihan
+                  </span>
+                </div>
+              ) : null}
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                {compactItems.map((item) => (
+                  <article
+                    key={item.id}
+                    className={cn(
+                      'group flex items-center gap-3 rounded-2xl border border-border bg-surface p-2.5 pr-3 transition-shadow hover:shadow-[0_2px_10px_rgba(31,24,20,0.05)]',
+                      !item.isAvailable && 'opacity-65'
+                    )}
+                  >
+                    <MenuImage
+                      src={item.imageUrl}
+                      alt={item.name}
+                      category={item.category}
+                      variant="thumb"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <h4 className="truncate font-display text-[15px] font-bold text-ink">
+                          {item.name}
+                        </h4>
+                        {!item.isAvailable ? (
+                          <span className="shrink-0 rounded-full bg-surface-warm px-2 py-0.5 text-[10px] font-bold text-error">
+                            Habis
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="line-clamp-1 text-xs text-ink-muted">{item.description}</p>
+                      <p className="tabular-nums mt-0.5 text-sm font-bold text-accent">
                         {formatMenuPriceLabel(item)}
                       </p>
-                      {companion ? (
-                        <p className="tabular-nums text-xs font-medium text-ink-muted">
-                          {companion}
-                        </p>
-                      ) : null}
                     </div>
-
                     {item.isAvailable ? (
                       <Link
                         href={`/pesan?tambah=${encodeURIComponent(item.slug)}`}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-bg px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white"
+                        aria-label={`Pesan ${item.name}`}
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-bg text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white"
                       >
-                        <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                        <span>Pesan</span>
+                        <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                       </Link>
-                    ) : (
-                      <span className="text-xs font-semibold text-ink-muted">Tidak tersedia</span>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
 

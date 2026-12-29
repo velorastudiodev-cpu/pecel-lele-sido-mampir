@@ -98,7 +98,7 @@ export function MemberAuthForm() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Contoh: 081234567890"
-                className="min-h-12 w-full rounded-xl border border-border bg-bg py-2.5 pl-10 pr-4 text-base text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none"
+                className="min-h-12 w-full rounded-xl border border-border bg-bg py-2.5 pl-10 pr-4 text-base text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
               />
             </div>
           </div>
@@ -121,7 +121,7 @@ export function MemberAuthForm() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Contoh: Kang Dedi"
-                className="min-h-12 w-full rounded-xl border border-border bg-bg py-2.5 pl-10 pr-4 text-base text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none"
+                className="min-h-12 w-full rounded-xl border border-border bg-bg py-2.5 pl-10 pr-4 text-base text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
               />
             </div>
             <p className="mt-1.5 text-xs text-ink-muted">

@@ -73,14 +73,14 @@ export function StaffLoginForm({ isLocalPreview }: StaffLoginFormProps) {
         </p>
 
         {isLocalPreview ? (
-          <div className="mt-5 rounded-2xl border border-gold/40 bg-gold-tint p-4 text-xs leading-relaxed text-gold-ink">
-            <p className="flex items-center gap-1.5 font-bold">
-              <Info className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span>Mode Preview Lokal (Supabase belum diisi di .env.local)</span>
+          <div className="mt-5 rounded-2xl border border-border bg-surface-warm/70 p-4 text-xs leading-relaxed text-ink-muted">
+            <p className="flex items-center gap-1.5 font-bold text-ink">
+              <Info className="h-4 w-4 shrink-0 text-gold-ink" strokeWidth={1.75} aria-hidden="true" />
+              <span>Mode Uji Operasional</span>
             </p>
-            <p className="mt-1.5">
-              Akun uji lokal tersedia sementara untuk verifikasi role. Setelah Supabase dihubungkan,
-              login otomatis memakai Supabase Auth.
+            <p className="mt-1">
+              Pilih salah satu peran di bawah untuk langsung mencoba layar Kasir Mas Koko atau layar
+              Dapur Ibu.
             </p>
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <button
@@ -89,15 +89,15 @@ export function StaffLoginForm({ isLocalPreview }: StaffLoginFormProps) {
                 onClick={() => void submitLogin('admin@sidomampir.local', 'admin123')}
                 className="min-h-11 rounded-xl bg-charcoal px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
               >
-                Masuk Demo Admin
+                Masuk Kasir (Admin)
               </button>
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => void submitLogin('dapur@sidomampir.local', 'dapur123')}
-                className="min-h-11 rounded-xl border border-charcoal/30 bg-surface px-3 py-2 text-xs font-semibold text-ink hover:bg-surface-warm"
+                className="min-h-11 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink hover:bg-bg"
               >
-                Masuk Demo Dapur (Ibu)
+                Masuk Dapur (Ibu)
               </button>
             </div>
           </div>
@@ -122,7 +122,7 @@ export function StaffLoginForm({ isLocalPreview }: StaffLoginFormProps) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="email@warung.id"
-                className="min-h-12 w-full rounded-xl border border-border bg-bg py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none"
+                className="min-h-12 w-full rounded-xl border border-border bg-bg py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
               />
             </div>
           </div>
@@ -145,7 +145,7 @@ export function StaffLoginForm({ isLocalPreview }: StaffLoginFormProps) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan password staf"
-                className="min-h-12 w-full rounded-xl border border-border bg-bg py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none"
+                className="min-h-12 w-full rounded-xl border border-border bg-bg py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
               />
             </div>
           </div>

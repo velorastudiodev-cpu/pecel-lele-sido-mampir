@@ -35,8 +35,8 @@ export function KasirPanelClient({
   todayStats,
 }: KasirPanelClientProps) {
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'earn' | 'redeem'>('earn');
 
-  // Panel 1: Earn points state
   const [memberQuery, setMemberQuery] = useState('');
   const [memberResults, setMemberResults] = useState<Member[]>(initialMembers);
   const [searchingMember, setSearchingMember] = useState(false);
@@ -47,7 +47,6 @@ export function KasirPanelClient({
   const [submittingEarn, setSubmittingEarn] = useState(false);
   const memberInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Panel 2: Face-to-face redemption queue
   const [claims, setClaims] = useState<RedemptionClaim[]>(initialClaims);
   const [claimCodeInput, setClaimCodeInput] = useState('');
   const [lookingUpClaim, setLookingUpClaim] = useState(false);
@@ -95,6 +94,7 @@ export function KasirPanelClient({
       setMemberResults(list);
       if (autoSelectFirst && list.length > 0) {
         setSelectedMember(list[0]);
+        setMobileTab('earn');
         toast.success(`Member ditemukan: ${list[0].fullName} (${list[0].pointsBalance} Poin)`);
       } else if (autoSelectFirst && list.length === 0) {
         toast.error(`Member dengan kode/nomor "${q}" belum terdaftar.`);
@@ -123,6 +123,7 @@ export function KasirPanelClient({
         return [found, ...without];
       });
       setClaimCodeInput('');
+      setMobileTab('redeem');
       toast.success(`Tiket ${found.claimCode} (${found.rewardTitle}) ditemukan.`);
     } catch {
       toast.error('Gagal memeriksa kode klaim.');
@@ -232,38 +233,92 @@ export function KasirPanelClient({
 
   return (
     <div className="mx-auto max-w-6xl">
-      {/* Top workspace header matching 06-app-kasir-panel.png */}
-      <div className="flex flex-col gap-3 border-b border-border pb-5 lg:flex-row lg:items-center lg:justify-between">
-        <h1 className="font-display text-2xl font-extrabold text-ink sm:text-[28px]">
-          Kasir Poin &amp; Penukaran Tatap Muka
-        </h1>
+      <div className="flex flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-display text-2xl font-extrabold text-ink sm:text-[28px]">
+            Kasir Poin &amp; Penukaran
+          </h1>
+          <button
+            type="button"
+            onClick={() => setScannerOpen(true)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-charcoal px-4 py-2 text-xs font-bold text-white hover:opacity-90 xl:hidden"
+          >
+            <Camera className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>Scan QR</span>
+          </button>
+        </div>
+
         <div className="tabular-nums flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-ink-muted sm:text-sm">
           <span>
-            Pesanan Tercatat: <strong className="text-ink">{todayStats.ordersCount}</strong>
+            Pesanan: <strong className="text-ink">{todayStats.ordersCount}</strong>
           </span>
           <span>·</span>
           <span>
-            Poin Sesi Ini: <strong className="text-success">+{sessionPointsGiven}</strong>
+            Poin Sesi: <strong className="text-success">+{sessionPointsGiven}</strong>
           </span>
           <span>·</span>
           <span>
-            Ditukar Sesi Ini: <strong className="text-accent">{sessionRedeemed}</strong>
+            Ditukar: <strong className="text-accent">{sessionRedeemed}</strong>
           </span>
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
+      {/* Big thumb-friendly 2-tab segmented switcher on mobile/tablet (< xl) */}
+      <div
+        role="tablist"
+        aria-label="Mode kerja kasir"
+        className="mt-4 grid grid-cols-2 gap-1.5 rounded-2xl border border-border bg-surface-warm p-1.5 xl:hidden"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'earn'}
+          onClick={() => setMobileTab('earn')}
+          className={cn(
+            'min-h-12 rounded-xl px-3 text-sm font-bold transition-colors',
+            mobileTab === 'earn'
+              ? 'bg-surface text-ink shadow-xs'
+              : 'text-ink-muted hover:text-ink'
+          )}
+        >
+          Tambah Poin
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'redeem'}
+          onClick={() => setMobileTab('redeem')}
+          className={cn(
+            'flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors',
+            mobileTab === 'redeem'
+              ? 'bg-surface text-ink shadow-xs'
+              : 'text-ink-muted hover:text-ink'
+          )}
+        >
+          <span>Antrean Tukar</span>
+          {claims.length > 0 ? (
+            <span className="tabular-nums rounded-full bg-accent px-2 py-0.5 text-xs font-extrabold text-white">
+              {claims.length}
+            </span>
+          ) : null}
+        </button>
+      </div>
+
+      <div className="mt-5 grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Column 1: Tambah Poin Belanja */}
         <section
           aria-label="Tambah poin belanja"
-          className="rounded-3xl border border-border bg-surface p-5 sm:p-6 xl:col-span-6"
+          className={cn(
+            'rounded-3xl border border-border bg-surface p-5 sm:p-6 xl:col-span-6',
+            mobileTab === 'earn' ? 'block' : 'hidden xl:block'
+          )}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-lg font-bold text-ink">1. Tambah Poin Belanja</h2>
             <button
               type="button"
               onClick={() => setScannerOpen(true)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-charcoal px-4 py-2 text-xs font-semibold text-white hover:opacity-90 sm:text-sm"
+              className="hidden min-h-11 items-center gap-2 rounded-xl bg-charcoal px-4 py-2 text-xs font-semibold text-white hover:opacity-90 xl:inline-flex sm:text-sm"
             >
               <Camera className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>Buka Kamera Scan QR</span>
@@ -290,8 +345,8 @@ export function KasirPanelClient({
                     setMemberQuery(e.target.value);
                     void searchMemberNow(e.target.value);
                   }}
-                  placeholder="Cari Nomor HP, Nama, atau ID (cth: 0812...)"
-                  className="min-h-11 w-full rounded-xl border border-border bg-bg py-2 pl-10 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none"
+                  placeholder="Cari No. HP, Nama, atau ID..."
+                  className="min-h-11 w-full rounded-xl border border-border bg-bg py-2 pl-10 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
                 />
               </div>
               <button
@@ -305,7 +360,6 @@ export function KasirPanelClient({
             </div>
           </div>
 
-          {/* Selected member card */}
           {selectedMember ? (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-surface-warm/70 p-4">
               <div className="flex items-center gap-2.5">
@@ -329,7 +383,6 @@ export function KasirPanelClient({
             </div>
           )}
 
-          {/* Quick selectable search hits */}
           {memberResults.length > 1 ? (
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {memberResults.slice(0, 5).map((m) => (
@@ -362,7 +415,7 @@ export function KasirPanelClient({
                 value={amountIdr > 0 ? amountIdr.toLocaleString('id-ID') : ''}
                 onChange={(e) => setAmountInput(e.target.value)}
                 placeholder="20.000"
-                className="tabular-nums mt-1.5 min-h-14 w-full rounded-2xl border border-border bg-bg px-4 py-2.5 font-display text-2xl font-extrabold text-ink focus:border-accent focus:bg-surface focus:outline-none"
+                className="tabular-nums mt-1.5 min-h-14 w-full rounded-2xl border border-border bg-bg px-4 py-2.5 font-display text-2xl font-extrabold text-ink focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
               />
               <div className="mt-2.5 grid grid-cols-4 gap-2">
                 {PRESET_AMOUNTS.map((val) => (
@@ -371,7 +424,7 @@ export function KasirPanelClient({
                     type="button"
                     onClick={() => setAmountInput(String(val))}
                     className={cn(
-                      'tabular-nums min-h-11 rounded-xl border px-2 py-2 text-xs font-semibold transition-colors',
+                      'tabular-nums min-h-11 rounded-xl border px-1.5 py-2 text-xs font-semibold transition-colors',
                       amountIdr === val
                         ? 'border-accent bg-accent/10 text-accent'
                         : 'border-border bg-surface text-ink hover:bg-surface-warm'
@@ -395,9 +448,9 @@ export function KasirPanelClient({
                     : 'border-border bg-surface text-ink-muted hover:text-ink'
                 )}
               >
-                <CheckCircle2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <span>
-                  QRIS Warung {settings.qrisBonusEnabled ? `(+${settings.qrisBonusPoints} Bonus)` : ''}
+                  QRIS {settings.qrisBonusEnabled ? `(+${settings.qrisBonusPoints})` : ''}
                 </span>
               </button>
               <button
@@ -425,27 +478,26 @@ export function KasirPanelClient({
                 value={earnNote}
                 onChange={(e) => setEarnNote(e.target.value)}
                 placeholder="Contoh: Makan keluarga Meja 04"
-                className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none"
+                className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
               />
             </div>
 
             <div className="rounded-2xl border border-gold/40 bg-gold-tint p-4 text-sm text-gold-ink">
               <p className="tabular-nums font-bold">
-                Poin yang akan ditambahkan: +{pointsPreview.totalPoints} Poin
+                Poin ditambahkan: +{pointsPreview.totalPoints} Poin
               </p>
               <p className="mt-0.5 text-xs">
-                ({pointsPreview.basePoints} Poin belanja
+                {pointsPreview.basePoints} Poin belanja
                 {pointsPreview.bonusPoints > 0
                   ? ` + ${pointsPreview.bonusPoints} Bonus QRIS`
                   : ''}
-                )
               </p>
             </div>
 
             <button
               type="submit"
               disabled={submittingEarn || !selectedMember || pointsPreview.totalPoints <= 0}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-success px-5 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-success px-5 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {submittingEarn ? (
                 <>
@@ -453,7 +505,7 @@ export function KasirPanelClient({
                   <span>Mencatat Poin...</span>
                 </>
               ) : (
-                <span>Catat Transaksi &amp; Tambah +{pointsPreview.totalPoints} Poin</span>
+                <span>Catat &amp; Tambah +{pointsPreview.totalPoints} Poin</span>
               )}
             </button>
           </form>
@@ -462,7 +514,10 @@ export function KasirPanelClient({
         {/* Column 2: Antrean Tukar Menu di Kasir */}
         <section
           aria-label="Antrean tukar menu tatap muka"
-          className="rounded-3xl border border-border bg-surface p-5 sm:p-6 xl:col-span-6"
+          className={cn(
+            'rounded-3xl border border-border bg-surface p-5 sm:p-6 xl:col-span-6',
+            mobileTab === 'redeem' ? 'block' : 'hidden xl:block'
+          )}
         >
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-lg font-bold text-ink">
@@ -499,7 +554,7 @@ export function KasirPanelClient({
               value={claimCodeInput}
               onChange={(e) => setClaimCodeInput(e.target.value)}
               placeholder="Ketik Kode Klaim (cth: MK-4829)"
-              className="min-h-11 flex-1 rounded-xl border border-border bg-bg px-3.5 py-2 font-mono text-sm uppercase text-ink placeholder:font-sans placeholder:normal-case placeholder:text-ink-muted focus:border-accent focus:bg-surface focus:outline-none"
+              className="min-h-11 flex-1 rounded-xl border border-border bg-bg px-3.5 py-2 font-mono text-sm uppercase text-ink placeholder:font-sans placeholder:normal-case placeholder:text-ink-muted focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
             />
             <button
               type="submit"
@@ -550,7 +605,7 @@ export function KasirPanelClient({
                         ) : null}
                       </div>
                       <span className="rounded-full border border-gold/40 bg-gold-tint px-3 py-1 text-xs font-bold text-gold-ink">
-                        Menunggu Konfirmasi
+                        Menunggu
                       </span>
                     </div>
 
@@ -568,7 +623,7 @@ export function KasirPanelClient({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleClaimDecision(claim, 'approve')}
-                        className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-success px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-55 sm:text-sm"
+                        className="flex min-h-12 flex-1 items-center justify-center rounded-xl bg-success px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-55 sm:text-sm"
                       >
                         {busy ? 'Memproses...' : 'Serahkan Menu & Potong Poin'}
                       </button>
@@ -576,7 +631,7 @@ export function KasirPanelClient({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleClaimDecision(claim, 'reject')}
-                        className="min-h-11 rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-ink hover:bg-surface-warm disabled:opacity-55 sm:text-sm"
+                        className="min-h-12 rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-ink hover:bg-surface-warm disabled:opacity-55 sm:text-sm"
                       >
                         Tolak
                       </button>

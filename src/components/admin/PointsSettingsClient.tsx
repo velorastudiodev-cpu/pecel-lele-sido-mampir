@@ -19,7 +19,6 @@ export function PointsSettingsClient({
   const [rewards, setRewards] = useState(initialRewards);
   const [savingRules, setSavingRules] = useState(false);
 
-  // New reward form
   const [rwTitle, setRwTitle] = useState('');
   const [rwCost, setRwCost] = useState('25');
   const [rwValue, setRwValue] = useState('10000');
@@ -168,7 +167,7 @@ export function PointsSettingsClient({
                 onChange={(e) =>
                   setSettings((s) => ({ ...s, pointUnitIdr: Number(e.target.value) || 5000 }))
                 }
-                className="tabular-nums mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm font-bold text-ink focus:border-accent focus:bg-surface focus:outline-none"
+                className="tabular-nums mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm font-bold text-ink focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
               />
             </div>
 
@@ -234,7 +233,7 @@ export function PointsSettingsClient({
                     setSettings((s) => ({ ...s, whatsappNumber: e.target.value }))
                   }
                   placeholder="62812xxxxxxxx"
-                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
                 />
               </div>
 
@@ -285,7 +284,7 @@ export function PointsSettingsClient({
                 value={rwTitle}
                 onChange={(e) => setRwTitle(e.target.value)}
                 placeholder="Contoh: Gratis Kol Goreng + Es Teh"
-                className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
+                className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
               />
             </div>
 
@@ -330,7 +329,7 @@ export function PointsSettingsClient({
                 value={rwDesc}
                 onChange={(e) => setRwDesc(e.target.value)}
                 placeholder="Ditukar tatap muka langsung di kasir."
-                className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
+                className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
               />
             </div>
 

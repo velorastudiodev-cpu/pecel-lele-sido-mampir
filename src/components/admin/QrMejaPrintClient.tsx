@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Printer } from 'lucide-react';
+import { Printer, Settings2 } from 'lucide-react';
 import { BrandEmblem } from '@/components/ui/BrandLogo';
 
 interface QrMejaPrintClientProps {
@@ -16,6 +16,17 @@ export function QrMejaPrintClient({
 }: QrMejaPrintClientProps) {
   const [siteUrl, setSiteUrl] = useState(defaultSiteUrl.replace(/\/$/, ''));
   const [tableCount, setTableCount] = useState(Math.max(1, Math.min(50, defaultTotalTables)));
+  const [showDomainEditor, setShowDomainEditor] = useState(false);
+
+  // Automatically pick up the active deployment domain (e.g. Vercel URL) instead of localhost
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const origin = window.location.origin.replace(/\/$/, '');
+    if (origin && !origin.includes('localhost') && !origin.includes('127.0.0.1')) {
+      const t = window.setTimeout(() => setSiteUrl(origin), 0);
+      return () => window.clearTimeout(t);
+    }
+  }, []);
 
   const tables = useMemo(
     () => Array.from({ length: tableCount }, (_, i) => String(i + 1).padStart(2, '0')),
@@ -44,36 +55,50 @@ export function QrMejaPrintClient({
         </button>
       </div>
 
-      <div className="no-print mt-5 grid grid-cols-1 gap-4 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-3">
-        <div className="sm:col-span-2">
-          <label htmlFor="qr-base-url" className="block text-xs font-bold text-ink">
-            Alamat Website Warung (untuk isi QR)
-          </label>
-          <input
-            id="qr-base-url"
-            type="url"
-            value={siteUrl}
-            onChange={(e) => setSiteUrl(e.target.value.replace(/\/$/, ''))}
-            placeholder="https://sidomampir.vercel.app"
-            className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus:outline-none"
-          />
+      <div className="no-print mt-5 rounded-2xl border border-border bg-surface p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="w-full sm:w-48">
+            <label htmlFor="qr-table-count" className="block text-xs font-bold text-ink">
+              Jumlah Meja Dicetak
+            </label>
+            <input
+              id="qr-table-count"
+              type="number"
+              min={1}
+              max={50}
+              value={tableCount}
+              onChange={(e) =>
+                setTableCount(Math.max(1, Math.min(50, Number(e.target.value) || 20)))
+              }
+              className="tabular-nums mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm font-bold text-ink focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowDomainEditor((v) => !v)}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-bg px-3.5 py-2 text-xs font-semibold text-ink hover:bg-surface-warm"
+          >
+            <Settings2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>{showDomainEditor ? 'Tutup Pengaturan Domain' : 'Ubah Alamat Domain QR'}</span>
+          </button>
         </div>
-        <div>
-          <label htmlFor="qr-table-count" className="block text-xs font-bold text-ink">
-            Jumlah Meja Dicetak
-          </label>
-          <input
-            id="qr-table-count"
-            type="number"
-            min={1}
-            max={50}
-            value={tableCount}
-            onChange={(e) =>
-              setTableCount(Math.max(1, Math.min(50, Number(e.target.value) || 20)))
-            }
-            className="tabular-nums mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm font-bold text-ink"
-          />
-        </div>
+
+        {showDomainEditor ? (
+          <div className="mt-3 border-t border-border pt-3">
+            <label htmlFor="qr-base-url" className="block text-xs font-bold text-ink">
+              Alamat Website Warung (tujuan scan QR)
+            </label>
+            <input
+              id="qr-base-url"
+              type="url"
+              value={siteUrl}
+              onChange={(e) => setSiteUrl(e.target.value.replace(/\/$/, ''))}
+              placeholder="https://sidomampir.vercel.app"
+              className="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-ink focus:border-accent focus:bg-surface focus-visible:ring-2 focus-visible:ring-accent/30"
+            />
+          </div>
+        ) : null}
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3 print:gap-3">
@@ -115,7 +140,6 @@ export function QrMejaPrintClient({
               <p className="mt-0.5 text-xs text-ink-muted">
                 Pilih menu, bayar tunai / QRIS, kumpulkan poin hadiah
               </p>
-              <p className="mt-2 break-all font-mono text-[10px] text-ink-muted">{targetUrl}</p>
             </article>
           );
         })}
