@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import { Coins, Gift, RefreshCw, Ticket } from 'lucide-react';
 import { toast } from 'sonner';
+import { WARM_EASE } from '@/components/ui/MotionPrimitives';
 import { formatPhoneDisplay, formatRupiah, formatWIB } from '@/lib/format';
 import { getNextRewardProgress } from '@/lib/points';
 import type { Member, PointLedgerEntry, RedemptionClaim, RewardItem } from '@/lib/types';
@@ -140,9 +142,11 @@ export function MemberDashboardClient({
                   aria-valuemax={100}
                   aria-label="Progres menuju menu hadiah berikutnya"
                 >
-                  <div
-                    className="h-full rounded-full bg-gold transition-all"
-                    style={{ width: `${progress.progressPercent}%` }}
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${progress.progressPercent}%` }}
+                    transition={{ duration: 0.7, ease: WARM_EASE }}
+                    className="h-full rounded-full bg-gold"
                   />
                 </div>
 

@@ -37,7 +37,7 @@ export function MemberAppHeader({ member, showPointsPill = false }: MemberAppHea
     { href: '/member', label: 'Kartu Saya', active: pathname === '/member' },
     { href: '/member/tukar', label: 'Tukar Poin', active: pathname === '/member/tukar' },
     { href: '/member#riwayat', label: 'Riwayat', active: false },
-    { href: '/', label: 'Lihat Menu', active: false },
+    { href: '/#menu', label: 'Lihat Menu', active: false },
   ];
 
   return (

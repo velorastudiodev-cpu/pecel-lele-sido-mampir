@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { QrCode } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
+import { SmoothAnchor } from '@/components/ui/MotionPrimitives';
 import { PwaInstallButton } from '@/components/ui/PwaInstallButton';
 import type { Member } from '@/lib/types';
 
@@ -16,24 +17,24 @@ export function PublicHeader({ member }: PublicHeaderProps) {
         <BrandLogo className="hidden md:inline-flex" />
 
         <nav aria-label="Navigasi utama" className="hidden items-center gap-8 md:flex">
-          <a
-            href="#menu"
+          <SmoothAnchor
+            targetId="menu"
             className="min-h-11 inline-flex items-center text-[15px] font-semibold text-ink transition-colors hover:text-accent"
           >
             Menu
-          </a>
-          <a
-            href="#poin-hadiah"
+          </SmoothAnchor>
+          <SmoothAnchor
+            targetId="poin-hadiah"
             className="min-h-11 inline-flex items-center text-[15px] font-semibold text-ink transition-colors hover:text-accent"
           >
             Poin &amp; Hadiah
-          </a>
-          <a
-            href="#lokasi"
+          </SmoothAnchor>
+          <SmoothAnchor
+            targetId="lokasi"
             className="min-h-11 inline-flex items-center text-[15px] font-semibold text-ink transition-colors hover:text-accent"
           >
             Lokasi
-          </a>
+          </SmoothAnchor>
           <Link
             href="/pesan"
             className="min-h-11 inline-flex items-center text-[15px] font-semibold text-ink transition-colors hover:text-accent"

@@ -1,8 +1,11 @@
 'use client';
 
+import type { MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { Gift, QrCode, ShoppingBag, User, UtensilsCrossed } from 'lucide-react';
+import { SPRING_SNAPPY, scrollToSectionId } from '@/components/ui/MotionPrimitives';
 import { cn } from '@/lib/utils';
 
 interface MobileBottomNavProps {
@@ -20,12 +23,13 @@ export function MobileBottomNav({
 
   const items = [
     {
-      href: '/',
+      href: pathname === '/' ? '/#menu' : '/#menu',
       label: 'Menu',
       icon: UtensilsCrossed,
       active: pathname === '/',
       badge: null as string | null,
       highlight: false,
+      scrollToMenu: pathname === '/',
     },
     {
       href: '/pesan',
@@ -34,6 +38,7 @@ export function MobileBottomNav({
       active: pathname.startsWith('/pesan'),
       badge: cartCount > 0 ? String(cartCount) : null,
       highlight: false,
+      scrollToMenu: false,
     },
     {
       href: memberPoints !== null ? '/member/tukar' : '/member/masuk',
@@ -42,6 +47,7 @@ export function MobileBottomNav({
       active: pathname === '/member/tukar',
       badge: memberPoints !== null ? `${memberPoints}` : null,
       highlight: hasRedeemableReward,
+      scrollToMenu: false,
     },
     {
       href: memberPoints !== null ? '/member' : '/member/masuk',
@@ -50,8 +56,15 @@ export function MobileBottomNav({
       active: pathname === '/member' || pathname === '/member/masuk',
       badge: null,
       highlight: false,
+      scrollToMenu: false,
     },
   ];
+
+  function handleNavClick(e: MouseEvent<HTMLAnchorElement>, scrollToMenu: boolean) {
+    if (scrollToMenu && scrollToSectionId('menu')) {
+      e.preventDefault();
+    }
+  }
 
   return (
     <nav
@@ -66,20 +79,27 @@ export function MobileBottomNav({
             <li key={item.label} className="relative flex">
               <Link
                 href={item.href}
+                onClick={(e) => handleNavClick(e, item.scrollToMenu)}
                 aria-current={item.active ? 'page' : undefined}
                 className={cn(
-                  'relative flex min-h-11 w-full flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium transition-colors',
+                  'relative flex min-h-11 w-full flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium transition-colors active:scale-95',
                   item.active ? 'font-bold text-accent' : 'text-ink-muted hover:text-ink'
                 )}
               >
                 {item.active ? (
-                  <span
+                  <motion.span
+                    layoutId="mobile-bottom-nav-indicator"
+                    transition={SPRING_SNAPPY}
                     aria-hidden="true"
                     className="absolute inset-x-4 top-0 h-[3px] rounded-b-full bg-accent"
                   />
                 ) : null}
                 <span className="relative flex items-center justify-center">
-                  <Icon className="h-5 w-5" strokeWidth={item.active ? 2.2 : 1.75} aria-hidden="true" />
+                  <Icon
+                    className="h-5 w-5"
+                    strokeWidth={item.active ? 2.2 : 1.75}
+                    aria-hidden="true"
+                  />
                   {item.badge ? (
                     <span
                       className={cn(

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { Toaster } from 'sonner';
+import { MotionProvider } from '@/components/ui/MotionPrimitives';
 import { PwaProvider } from '@/components/ui/PwaProvider';
 import { WARUNG_INFO } from '@/lib/format';
 import './globals.css';
@@ -91,20 +92,22 @@ export default function RootLayout({
         >
           Langsung ke konten utama
         </a>
-        <PwaProvider>
-          {children}
-          <Toaster
-            position="top-center"
-            toastOptions={{
-              style: {
-                background: '#1F1814',
-                color: '#FAF6EF',
-                border: '1px solid #3B302A',
-                fontFamily: 'var(--font-sans)',
-              },
-            }}
-          />
-        </PwaProvider>
+        <MotionProvider>
+          <PwaProvider>
+            {children}
+            <Toaster
+              position="top-center"
+              toastOptions={{
+                style: {
+                  background: '#1F1814',
+                  color: '#FAF6EF',
+                  border: '1px solid #3B302A',
+                  fontFamily: 'var(--font-sans)',
+                },
+              }}
+            />
+          </PwaProvider>
+        </MotionProvider>
       </body>
     </html>
   );

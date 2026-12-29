@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { motion } from 'framer-motion';
 import {
   Camera,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { QrScannerModal } from '@/components/admin/QrScannerModal';
+import { SPRING_SNAPPY } from '@/components/ui/MotionPrimitives';
 import { formatPhoneDisplay, formatRupiah } from '@/lib/format';
 import { calculateEarnedPoints } from '@/lib/points';
 import type { Member, PaymentMethod, RedemptionClaim, StoreSettings } from '@/lib/types';
@@ -275,13 +277,19 @@ export function KasirPanelClient({
           aria-selected={mobileTab === 'earn'}
           onClick={() => setMobileTab('earn')}
           className={cn(
-            'min-h-12 rounded-xl px-3 text-sm font-bold transition-colors',
-            mobileTab === 'earn'
-              ? 'bg-surface text-ink shadow-xs'
-              : 'text-ink-muted hover:text-ink'
+            'relative min-h-12 rounded-xl px-3 text-sm font-bold transition-colors',
+            mobileTab === 'earn' ? 'text-ink' : 'text-ink-muted hover:text-ink'
           )}
         >
-          Tambah Poin
+          {mobileTab === 'earn' ? (
+            <motion.span
+              layoutId="kasir-mobile-tab-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-0 rounded-xl bg-surface shadow-xs"
+            />
+          ) : null}
+          <span className="relative z-10">Tambah Poin</span>
         </button>
         <button
           type="button"
@@ -289,15 +297,21 @@ export function KasirPanelClient({
           aria-selected={mobileTab === 'redeem'}
           onClick={() => setMobileTab('redeem')}
           className={cn(
-            'flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors',
-            mobileTab === 'redeem'
-              ? 'bg-surface text-ink shadow-xs'
-              : 'text-ink-muted hover:text-ink'
+            'relative flex min-h-12 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors',
+            mobileTab === 'redeem' ? 'text-ink' : 'text-ink-muted hover:text-ink'
           )}
         >
-          <span>Antrean Tukar</span>
+          {mobileTab === 'redeem' ? (
+            <motion.span
+              layoutId="kasir-mobile-tab-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-0 rounded-xl bg-surface shadow-xs"
+            />
+          ) : null}
+          <span className="relative z-10">Antrean Tukar</span>
           {claims.length > 0 ? (
-            <span className="tabular-nums rounded-full bg-accent px-2 py-0.5 text-xs font-extrabold text-white">
+            <span className="relative z-10 tabular-nums rounded-full bg-accent px-2 py-0.5 text-xs font-extrabold text-white">
               {claims.length}
             </span>
           ) : null}

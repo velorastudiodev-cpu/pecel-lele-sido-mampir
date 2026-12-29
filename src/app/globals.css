@@ -48,7 +48,6 @@
   html {
     background-color: var(--color-bg);
     color: var(--color-ink);
-    scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
 

@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import { Clock, Gift, Loader2, RefreshCw, UtensilsCrossed } from 'lucide-react';
 import { toast } from 'sonner';
+import { SPRING_SHEET, WARM_EASE } from '@/components/ui/MotionPrimitives';
 import { formatRupiah } from '@/lib/format';
 import type { Member, RedemptionClaim, RewardItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -158,8 +160,16 @@ export function MemberRedeemClient({
             Voucher Klaim Tatap Muka Aktif
           </p>
 
-          {activeClaim ? (
-            <div className="mt-3 rounded-3xl border border-border bg-surface p-6">
+          <AnimatePresence mode="wait">
+            {activeClaim ? (
+              <motion.div
+                key={activeClaim.id}
+                initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                transition={SPRING_SHEET}
+                className="mt-3 rounded-3xl border border-border bg-surface p-6"
+              >
               <div className="text-center">
                 <span
                   className={cn(
@@ -259,9 +269,16 @@ export function MemberRedeemClient({
                   </button>
                 </div>
               </div>
-            </div>
+            </motion.div>
           ) : (
-            <div className="mt-3 rounded-3xl border border-dashed border-border bg-surface p-7 text-center">
+            <motion.div
+              key="empty-voucher"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: WARM_EASE }}
+              className="mt-3 rounded-3xl border border-dashed border-border bg-surface p-7 text-center"
+            >
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-warm text-accent">
                 <Gift className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
               </span>
@@ -273,8 +290,9 @@ export function MemberRedeemClient({
                 <strong className="text-ink">Tukar</strong> untuk memunculkan Barcode/QR konfirmasi
                 kasir. Poin belum terpotong sebelum Mas Koko menyetujui.
               </p>
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </aside>
 
         {/* Left: Reward Catalog */}
@@ -310,10 +328,12 @@ export function MemberRedeemClient({
                 const disabled = !canAfford || Boolean(activeClaim && !isExpired) || Boolean(creatingRewardId);
 
                 return (
-                  <article
+                  <motion.article
                     key={reward.id}
+                    whileHover={{ y: -2 }}
+                    transition={{ duration: 0.2, ease: WARM_EASE }}
                     className={cn(
-                      'flex flex-col justify-between rounded-2xl bg-surface p-4 transition-colors',
+                      'flex flex-col justify-between rounded-2xl bg-surface p-4 transition-shadow hover:shadow-[0_4px_14px_rgba(31,24,20,0.06)]',
                       isClaimedNow
                         ? 'border-2 border-accent'
                         : 'border border-border'
@@ -391,7 +411,7 @@ export function MemberRedeemClient({
                         </button>
                       )}
                     </div>
-                  </article>
+                  </motion.article>
                 );
               })}
             </div>

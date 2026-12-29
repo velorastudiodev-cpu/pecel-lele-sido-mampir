@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell,
   BellOff,
@@ -13,6 +14,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { SPRING_SNAPPY, WARM_EASE } from '@/components/ui/MotionPrimitives';
 import { formatRupiah, formatTimeWIB } from '@/lib/format';
 import { playOrderBell } from '@/lib/sound';
 import { getBrowserSupabaseClient } from '@/lib/supabase/client';
@@ -366,13 +368,23 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
               aria-selected={active}
               onClick={() => setFilter(tab.id)}
               className={cn(
-                'tabular-nums min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors',
+                'relative tabular-nums min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors',
                 active
-                  ? 'bg-accent text-white'
+                  ? 'text-white'
                   : 'border border-border bg-surface text-ink hover:bg-surface-warm'
               )}
             >
-              {tab.label} ({count})
+              {active ? (
+                <motion.span
+                  layoutId="orders-filter-tab-pill"
+                  transition={SPRING_SNAPPY}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full bg-accent"
+                />
+              ) : null}
+              <span className="relative z-10">
+                {tab.label} ({count})
+              </span>
             </button>
           );
         })}
@@ -389,35 +401,41 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
         </div>
       ) : (
         <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {filteredOrders.map((order) => {
-            const busy = busyOrderId === order.id;
-            const leftBorder =
-              order.status === 'baru'
-                ? 'border-l-accent'
-                : order.status === 'dimasak'
-                  ? 'border-l-gold'
-                  : 'border-l-success';
+          <AnimatePresence initial={false}>
+            {filteredOrders.map((order) => {
+              const busy = busyOrderId === order.id;
+              const leftBorder =
+                order.status === 'baru'
+                  ? 'border-l-accent'
+                  : order.status === 'dimasak'
+                    ? 'border-l-gold'
+                    : 'border-l-success';
 
-            const statusBadge =
-              order.status === 'baru'
-                ? { text: 'Baru Masuk', cls: 'bg-accent text-white' }
-                : order.status === 'dimasak'
-                  ? { text: 'Sedang Dimasak', cls: 'bg-gold-tint text-gold-ink' }
-                  : order.status === 'diantar'
-                    ? { text: 'Siap Antar', cls: 'bg-success-tint text-success' }
-                    : order.status === 'lunas'
-                      ? { text: 'Lunas & Selesai', cls: 'bg-success text-white' }
-                      : { text: 'Dibatalkan', cls: 'bg-surface-warm text-ink-muted' };
+              const statusBadge =
+                order.status === 'baru'
+                  ? { text: 'Baru Masuk', cls: 'bg-accent text-white' }
+                  : order.status === 'dimasak'
+                    ? { text: 'Sedang Dimasak', cls: 'bg-gold-tint text-gold-ink' }
+                    : order.status === 'diantar'
+                      ? { text: 'Siap Antar', cls: 'bg-success-tint text-success' }
+                      : order.status === 'lunas'
+                        ? { text: 'Lunas & Selesai', cls: 'bg-success text-white' }
+                        : { text: 'Dibatalkan', cls: 'bg-surface-warm text-ink-muted' };
 
-            return (
-              <article
-                key={order.id}
-                className={cn(
-                  'rounded-2xl border border-border border-l-4 bg-surface p-5',
-                  leftBorder,
-                  highlightedId === order.id && 'animate-order-highlight'
-                )}
-              >
+              return (
+                <motion.article
+                  key={order.id}
+                  layout
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={{ duration: 0.24, ease: WARM_EASE }}
+                  className={cn(
+                    'rounded-2xl border border-border border-l-4 bg-surface p-5',
+                    leftBorder,
+                    highlightedId === order.id && 'animate-order-highlight'
+                  )}
+                >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -532,7 +550,7 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
                         onClick={() =>
                           void handleStatusChange(order, 'lunas', Boolean(order.memberId))
                         }
-                        className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-success px-4 py-3 text-base font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-55"
+                        className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-success px-4 py-3 text-base font-extrabold text-white transition-all hover:opacity-90 active:scale-[0.985] disabled:opacity-55"
                       >
                         <CheckCircle2 className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
                         <span>
@@ -573,9 +591,10 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
                     ) : null}
                   </div>
                 ) : null}
-              </article>
+              </motion.article>
             );
           })}
+          </AnimatePresence>
         </div>
       )}
     </div>

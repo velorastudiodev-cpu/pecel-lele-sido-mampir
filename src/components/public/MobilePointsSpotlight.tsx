@@ -1,5 +1,9 @@
+'use client';
+
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import { Award, Gift, QrCode } from 'lucide-react';
+import { FadeInUp, WARM_EASE } from '@/components/ui/MotionPrimitives';
 import { formatRupiah } from '@/lib/format';
 import { getNextRewardProgress } from '@/lib/points';
 import type { Member, RewardItem, StoreSettings } from '@/lib/types';
@@ -20,7 +24,7 @@ export function MobilePointsSpotlight({
 
     return (
       <section aria-label="Ringkasan poin member" className="mx-auto max-w-7xl px-4 pb-3 sm:px-6 lg:hidden">
-        <div className="rounded-2xl bg-charcoal p-4 text-bg">
+        <FadeInUp y={12} className="rounded-2xl bg-charcoal p-4 text-bg">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-gold">
@@ -34,13 +38,13 @@ export function MobilePointsSpotlight({
               <Link
                 href="/member"
                 aria-label="Buka QR Member saya"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white hover:bg-white/15"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white transition-transform hover:bg-white/15 active:scale-95"
               >
                 <QrCode className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               </Link>
               <Link
                 href="/member/tukar"
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white hover:bg-accent-hover"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white transition-transform hover:bg-accent-hover active:scale-95"
               >
                 <Gift className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>Tukar Poin</span>
@@ -61,21 +65,23 @@ export function MobilePointsSpotlight({
                 </span>
               </div>
               <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-                <div
-                  className="h-full rounded-full bg-gold transition-all"
-                  style={{ width: `${progress.progressPercent}%` }}
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${progress.progressPercent}%` }}
+                  transition={{ duration: 0.65, ease: WARM_EASE }}
+                  className="h-full rounded-full bg-gold"
                 />
               </div>
             </div>
           ) : null}
-        </div>
+        </FadeInUp>
       </section>
     );
   }
 
   return (
     <section aria-label="Info program poin member" className="mx-auto max-w-7xl px-4 pb-3 sm:px-6 lg:hidden">
-      <div className="flex items-center justify-between gap-3 rounded-2xl bg-charcoal p-4 text-bg">
+      <FadeInUp y={12} className="flex items-center justify-between gap-3 rounded-2xl bg-charcoal p-4 text-bg">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gold">
             <Award className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -90,11 +96,11 @@ export function MobilePointsSpotlight({
         </div>
         <Link
           href="/member/masuk"
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-accent-hover"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white transition-all hover:bg-accent-hover active:scale-95"
         >
           Daftar Poin
         </Link>
-      </div>
+      </FadeInUp>
     </section>
   );
 }
