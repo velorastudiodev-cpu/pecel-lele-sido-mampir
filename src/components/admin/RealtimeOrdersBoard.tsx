@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell,
   BellOff,
+  BellRing,
   CheckCircle2,
   ClipboardCopy,
   Flame,
@@ -16,7 +17,15 @@ import {
 import { toast } from 'sonner';
 import { SPRING_SNAPPY, WARM_EASE } from '@/components/ui/MotionPrimitives';
 import { formatRupiah, formatTimeWIB } from '@/lib/format';
-import { playOrderBell } from '@/lib/sound';
+import {
+  clampBellVolume,
+  getNotificationPermissionState,
+  playOrderBell,
+  requestOrderNotificationPermission,
+  showOrderSystemNotification,
+  unlockOrderAudio,
+  type BellVolumeLevel,
+} from '@/lib/sound';
 import { getBrowserSupabaseClient } from '@/lib/supabase/client';
 import { formatTableLabel } from '@/lib/tables';
 import type { Order, OrderStatus, StaffRole } from '@/lib/types';
@@ -36,11 +45,22 @@ const FILTER_TABS: { id: 'semua' | OrderStatus; label: string }[] = [
 ];
 
 const BELL_STORAGE_KEY = 'smk_kitchen_bell_enabled';
+const BELL_VOLUME_STORAGE_KEY = 'smk_kitchen_bell_volume';
+
+const BELL_VOLUME_PRESETS: { value: BellVolumeLevel; label: string }[] = [
+  { value: 0.55, label: 'Sedang' },
+  { value: 0.8, label: 'Kencang' },
+  { value: 1, label: 'Maks' },
+];
 
 export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrdersBoardProps) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [filter, setFilter] = useState<'semua' | OrderStatus>('semua');
   const [bellEnabled, setBellEnabled] = useState(false);
+  const [bellVolume, setBellVolume] = useState<BellVolumeLevel>(1);
+  const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(
+    'default'
+  );
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const [connectionState, setConnectionState] = useState<'live' | 'polling' | 'error'>('polling');
   const [refreshing, setRefreshing] = useState(false);
@@ -49,6 +69,7 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
 
   const knownOrderIdsRef = useRef<Set<string>>(new Set(initialOrders.map((o) => o.id)));
   const bellEnabledRef = useRef(bellEnabled);
+  const bellVolumeRef = useRef<number>(bellVolume);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
 
   const isAdmin = staffRole === 'admin';
@@ -58,12 +79,35 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
   }, [bellEnabled]);
 
   useEffect(() => {
+    bellVolumeRef.current = bellVolume;
+  }, [bellVolume]);
+
+  useEffect(() => {
     const saved = window.localStorage.getItem(BELL_STORAGE_KEY);
-    if (saved === '1') {
-      const t = window.setTimeout(() => setBellEnabled(true), 0);
-      return () => window.clearTimeout(t);
-    }
+    const savedVol = Number(window.localStorage.getItem(BELL_VOLUME_STORAGE_KEY));
+    const parsedVol: BellVolumeLevel =
+      savedVol === 0.55 || savedVol === 0.8 || savedVol === 1 ? savedVol : 1;
+    const perm = getNotificationPermissionState();
+
+    const t = window.setTimeout(() => {
+      if (saved === '1') setBellEnabled(true);
+      setBellVolume(parsedVol);
+      setNotifPermission(perm);
+    }, 0);
+    return () => window.clearTimeout(t);
   }, []);
+
+  // Unlock browser AudioContext automatically on the first tap after reload when bell is already enabled.
+  useEffect(() => {
+    if (!bellEnabled) return;
+    const unlock = () => unlockOrderAudio();
+    window.addEventListener('pointerdown', unlock, { once: true, passive: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [bellEnabled]);
 
   const fetchOrders = useCallback(async (manual = false) => {
     if (manual) setRefreshing(true);
@@ -78,12 +122,24 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
       );
       if (newestNew) {
         setHighlightedId(newestNew.id);
+        const lokasi =
+          newestNew.orderType === 'meja'
+            ? formatTableLabel(newestNew.tableNumber)
+            : 'Pesanan Bungkus';
+        const itemCount = newestNew.items.reduce((sum, i) => sum + i.qty, 0);
+
         if (bellEnabledRef.current) {
-          playOrderBell();
+          playOrderBell(bellVolumeRef.current);
+          void showOrderSystemNotification({
+            title: `Pesanan Baru: ${lokasi}`,
+            body: `${newestNew.customerName} (${itemCount} item, ${formatRupiah(newestNew.totalIdr)})`,
+            tag: `order-${newestNew.id}`,
+            url: '/admin/pesanan',
+          });
         }
         toast.success(
           newestNew.orderType === 'meja'
-            ? `Pesanan baru dari ${formatTableLabel(newestNew.tableNumber)} (${newestNew.customerName})!`
+            ? `Pesanan baru dari ${lokasi} (${newestNew.customerName})!`
             : `Pesanan Bungkus baru (${newestNew.customerName})!`
         );
       }
@@ -137,15 +193,72 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
     };
   }, []);
 
-  function handleToggleBell() {
+  async function handleToggleBell() {
     const next = !bellEnabled;
     setBellEnabled(next);
     window.localStorage.setItem(BELL_STORAGE_KEY, next ? '1' : '0');
+
     if (next) {
-      playOrderBell();
-      toast.success('Suara bel pesanan baru diaktifkan.');
+      playOrderBell(bellVolume);
+      const perm = await requestOrderNotificationPermission();
+      setNotifPermission(perm);
+
+      if (perm === 'granted') {
+        void showOrderSystemNotification({
+          title: 'Bel Pesanan Dapur Aktif',
+          body: 'Notifikasi HP ini mengikuti volume Nada Dering / Notifikasi HP.',
+          tag: `bell-ready-${Date.now()}`,
+          url: '/admin/pesanan',
+        });
+        toast.success('Bel dapur + Notifikasi HP aktif (mengikuti volume Nada Dering HP).');
+      } else if (perm === 'denied') {
+        toast.success(
+          'Bel layar aktif. Izin Notifikasi HP ditolak, aktifkan di setelan situs browser agar ikut volume nada dering.'
+        );
+      } else {
+        toast.success('Suara bel pesanan baru diaktifkan.');
+      }
     } else {
       toast.success('Suara bel pesanan dimatikan.');
+    }
+  }
+
+  async function handleEnableSystemNotif() {
+    const perm = await requestOrderNotificationPermission();
+    setNotifPermission(perm);
+    if (perm === 'granted') {
+      await showOrderSystemNotification({
+        title: 'Tes Notifikasi HP (Nada Dering)',
+        body: 'Berhasil! Naikkan volume Notifikasi / Nada Dering HP untuk memperkeras suara ini.',
+        tag: `notif-test-${Date.now()}`,
+        url: '/admin/pesanan',
+      });
+      toast.success('Notifikasi HP aktif dan mengikuti volume Nada Dering / Notifikasi.');
+    } else if (perm === 'denied') {
+      toast.error(
+        'Izin notifikasi diblokir. Buka ikon gembok di bilah alamat Chrome > Izin > Notifikasi > Izinkan.'
+      );
+    } else {
+      toast.error('Browser ini tidak mendukung notifikasi sistem HP.');
+    }
+  }
+
+  function handleSelectBellVolume(nextVol: BellVolumeLevel) {
+    const clamped = clampBellVolume(nextVol) as BellVolumeLevel;
+    setBellVolume(clamped);
+    window.localStorage.setItem(BELL_VOLUME_STORAGE_KEY, String(clamped));
+    playOrderBell(clamped);
+  }
+
+  async function handleTestBell() {
+    playOrderBell(bellVolume);
+    if (notifPermission === 'granted') {
+      await showOrderSystemNotification({
+        title: 'Tes Pesanan Masuk: Lesehan 01',
+        body: 'Suara notifikasi ini mengikuti volume Nada Dering / Notifikasi HP.',
+        tag: `bell-test-${Date.now()}`,
+        url: '/admin/pesanan',
+      });
     }
   }
 
@@ -278,7 +391,7 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={handleToggleBell}
+            onClick={() => void handleToggleBell()}
             aria-pressed={bellEnabled}
             className={cn(
               'inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors sm:text-sm',
@@ -298,7 +411,7 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
           {bellEnabled ? (
             <button
               type="button"
-              onClick={() => playOrderBell()}
+              onClick={() => void handleTestBell()}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-ink hover:bg-surface-warm"
             >
               <Volume2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -337,6 +450,66 @@ export function RealtimeOrdersBoard({ initialOrders, staffRole }: RealtimeOrders
           </button>
         </div>
       </div>
+
+      {bellEnabled ? (
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-ink">Jalur Nada Dering / Notifikasi HP:</span>
+              {notifPermission === 'granted' ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-success-tint px-2.5 py-0.5 text-xs font-bold text-success">
+                  <BellRing className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  <span>Aktif (ikut volume Notifikasi HP)</span>
+                </span>
+              ) : notifPermission === 'default' ? (
+                <button
+                  type="button"
+                  onClick={() => void handleEnableSystemNotif()}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-bold text-white hover:bg-accent-hover"
+                >
+                  <BellRing className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  <span>Izinkan Notifikasi HP</span>
+                </button>
+              ) : notifPermission === 'denied' ? (
+                <span className="rounded-full bg-gold-tint px-2.5 py-0.5 text-xs font-bold text-gold-ink">
+                  Diblokir di browser (buka Setelan Situs &gt; Notifikasi)
+                </span>
+              ) : (
+                <span className="text-xs font-semibold text-ink-muted">
+                  Browser memakai suara bel layar saja
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-ink-muted">
+              Notifikasi HP memakai volume Nada Dering / Notifikasi HP. Bel tambahan di layar memakai
+              volume Media HP.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Kekuatan suara bel dapur">
+            <span className="mr-1 text-xs font-bold text-ink-muted">Kekuatan Bel:</span>
+            {BELL_VOLUME_PRESETS.map((preset) => {
+              const active = bellVolume === preset.value;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleSelectBellVolume(preset.value)}
+                  className={cn(
+                    'min-h-11 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors',
+                    active
+                      ? 'bg-charcoal text-white'
+                      : 'border border-border bg-bg text-ink hover:bg-surface-warm'
+                  )}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       {connectionState === 'error' ? (
         <div

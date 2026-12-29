@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sido-mampir-shell-v1';
+const CACHE_NAME = 'sido-mampir-shell-v2';
 const SHELL_URLS = ['/', '/pesan', '/member/masuk', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -48,6 +48,23 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       });
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl =
+    (event.notification.data && event.notification.data.url) || '/admin/pesanan';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client && client.url.includes('/admin')) {
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(targetUrl);
     })
   );
 });
