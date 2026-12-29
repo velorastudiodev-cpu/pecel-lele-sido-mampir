@@ -1,0 +1,219 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Search, ShoppingBag, X } from 'lucide-react';
+import { MenuImage } from '@/components/ui/MenuImage';
+import { formatRupiah } from '@/lib/format';
+import { MENU_CATEGORIES } from '@/lib/seed-data';
+import type { MenuCategory, MenuItem } from '@/lib/types';
+import { cn } from '@/lib/utils';
+
+interface MenuCatalogSectionProps {
+  menus: MenuItem[];
+}
+
+const LAUK_COMPANION_NOTE: Record<string, string> = {
+  'paket-pecel-lele': 'Lauk saja Rp 15.000',
+  'paket-pecel-ayam': 'Lauk saja Rp 18.000',
+  'paket-bebek': 'Lauk saja Rp 28.000',
+};
+
+function formatMenuPriceLabel(menu: MenuItem): string {
+  const deltas = menu.variants.flatMap((v) => v.options.map((o) => o.priceDelta));
+  const maxDelta = deltas.length > 0 ? Math.max(...deltas) : 0;
+  if (maxDelta > 0) {
+    return `${formatRupiah(menu.priceIdr)} - ${(menu.priceIdr + maxDelta).toLocaleString('id-ID')}`;
+  }
+  return formatRupiah(menu.priceIdr);
+}
+
+export function MenuCatalogSection({ menus }: MenuCatalogSectionProps) {
+  const [selectedCategory, setSelectedCategory] = useState<'semua' | MenuCategory>('semua');
+  const [query, setQuery] = useState('');
+
+  const filteredMenus = useMemo(() => {
+    const cleanQuery = query.trim().toLowerCase();
+    return menus.filter((item) => {
+      const catMatch = selectedCategory === 'semua' || item.category === selectedCategory;
+      if (!catMatch) return false;
+      if (!cleanQuery) return true;
+      return (
+        item.name.toLowerCase().includes(cleanQuery) ||
+        item.description.toLowerCase().includes(cleanQuery)
+      );
+    });
+  }, [menus, selectedCategory, query]);
+
+  return (
+    <section
+      id="menu"
+      className="scroll-mt-20 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10 lg:py-16"
+    >
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h2 className="font-display text-[26px] font-bold leading-[1.18] tracking-[-0.02em] text-ink sm:text-[34px]">
+            Menu Andalan &amp; Daftar Harga
+          </h2>
+          <p className="mt-1.5 text-[15px] text-ink-muted sm:text-base">
+            Semua menu lauk utama sudah termasuk Sambal Terasi Uleg Dadakan &amp; Lalapan segar.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-56">
+            <label htmlFor="cari-menu-publik" className="sr-only">
+              Cari nama menu
+            </label>
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <input
+              id="cari-menu-publik"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cari menu..."
+              className="min-h-11 w-full rounded-full border border-border bg-surface py-2 pl-10 pr-9 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Hapus pencarian menu"
+                className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted hover:bg-surface-warm hover:text-ink"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <div
+        role="tablist"
+        aria-label="Filter kategori menu"
+        className="no-scrollbar mt-5 flex items-center gap-2 overflow-x-auto pb-1"
+      >
+        {MENU_CATEGORIES.map((cat) => {
+          const active = selectedCategory === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setSelectedCategory(cat.id)}
+              className={cn(
+                'min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors',
+                active
+                  ? 'bg-accent text-white'
+                  : 'border border-border bg-surface text-ink hover:bg-surface-warm'
+              )}
+            >
+              {cat.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {filteredMenus.length === 0 ? (
+        <div className="mt-8 rounded-2xl border border-border bg-surface p-8 text-center">
+          <p className="font-display text-lg font-bold text-ink">
+            Belum ada menu yang cocok pada kategori ini.
+          </p>
+          <p className="mt-1 text-sm text-ink-muted">
+            Coba hapus kata pencarian atau tampilkan semua menu warung Mas Koko.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCategory('semua');
+              setQuery('');
+            }}
+            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+          >
+            Tampilkan Semua Menu
+          </button>
+        </div>
+      ) : (
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredMenus.map((item) => {
+            const companion = LAUK_COMPANION_NOTE[item.slug];
+            return (
+              <article
+                key={item.id}
+                className={cn(
+                  'group flex flex-col rounded-2xl border border-border bg-surface p-3.5 transition-shadow hover:shadow-[0_2px_12px_rgba(31,24,20,0.06)]',
+                  !item.isAvailable && 'opacity-70'
+                )}
+              >
+                <MenuImage
+                  src={item.imageUrl}
+                  alt={item.name}
+                  category={item.category}
+                  localFileHint={item.localImageFile}
+                  className="rounded-xl"
+                />
+
+                <div className="mt-3.5 flex flex-1 flex-col px-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {item.badge ? (
+                      <span className="inline-flex rounded-full bg-gold-tint px-2.5 py-0.5 text-xs font-bold text-gold-ink">
+                        {item.badge}
+                      </span>
+                    ) : null}
+                    {!item.isAvailable ? (
+                      <span className="inline-flex rounded-full bg-surface-warm px-2.5 py-0.5 text-xs font-semibold text-error">
+                        Habis Sementara
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <h3 className="mt-1.5 font-display text-lg font-bold leading-snug text-ink">
+                    {item.name}
+                  </h3>
+                  <p className="mt-1 flex-1 text-sm leading-relaxed text-ink-muted">
+                    {item.description}
+                  </p>
+
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
+                    <div>
+                      <p className="tabular-nums text-[17px] font-bold text-accent">
+                        {formatMenuPriceLabel(item)}
+                      </p>
+                      {companion ? (
+                        <p className="tabular-nums text-xs font-medium text-ink-muted">
+                          {companion}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    {item.isAvailable ? (
+                      <Link
+                        href={`/pesan?tambah=${encodeURIComponent(item.slug)}`}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-bg px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white"
+                      >
+                        <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        <span>Pesan</span>
+                      </Link>
+                    ) : (
+                      <span className="text-xs font-semibold text-ink-muted">Tidak tersedia</span>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="mt-6 rounded-2xl border border-border bg-surface-warm px-5 py-3.5 text-sm leading-relaxed text-ink">
+        <strong className="font-bold">Tambahan Satuan:</strong> Tahu / Tempe Rp 1.000 · Nasi Putih
+        / Uduk Rp 5.000 · Tambah Sambal Rp 3.000 · Sambal + Lalapan Rp 4.000
+      </div>
+    </section>
+  );
+}

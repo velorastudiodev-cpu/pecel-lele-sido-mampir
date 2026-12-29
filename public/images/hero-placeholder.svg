@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" fill="none">
+  <rect width="1200" height="900" fill="#E8D8C3"/>
+  <rect width="1200" height="900" fill="url(#tableGrain)" opacity="0.5"/>
+  <defs>
+    <radialGradient id="tableGrain" cx="50%" cy="48%" r="60%">
+      <stop offset="0%" stop-color="#F6EBDC"/>
+      <stop offset="100%" stop-color="#C8AD8E"/>
+    </radialGradient>
+    <radialGradient id="plateShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="70%" stop-color="#1F1814" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#1F1814" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Woven bamboo plate (piring lidi) -->
+  <ellipse cx="600" cy="458" rx="355" ry="335" fill="url(#plateShadow)"/>
+  <circle cx="600" cy="445" r="325" fill="#9A6B3E" stroke="#6E4722" stroke-width="10"/>
+  <circle cx="600" cy="445" r="295" fill="#B5834E" stroke="#7E552C" stroke-width="4" stroke-dasharray="18 10"/>
+  <circle cx="600" cy="445" r="268" fill="#E6D5BE"/>
+
+  <!-- Nasi Uduk dome + bawang goreng -->
+  <circle cx="610" cy="430" r="108" fill="#FAF6EF" stroke="#DFD2BE" stroke-width="4"/>
+  <ellipse cx="610" cy="395" rx="44" ry="20" fill="#B97324" opacity="0.88"/>
+  <circle cx="595" cy="390" r="5" fill="#7A4410"/>
+  <circle cx="622" cy="396" r="6" fill="#7A4410"/>
+  <circle cx="610" cy="382" r="4" fill="#8C5215"/>
+
+  <!-- Pecel Lele fried fish silhouette -->
+  <g transform="rotate(-32 495 380)">
+    <path d="M315 390 C380 342 520 342 665 378 C692 385 715 362 730 350 C720 385 720 405 730 432 C712 418 692 402 665 408 C520 442 380 438 315 390 Z" fill="#8F5A20" stroke="#54330F" stroke-width="5"/>
+    <path d="M405 362 L420 416 M460 358 L474 420 M515 362 L526 416 M570 368 L578 412" stroke="#54330F" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="356" cy="385" r="6" fill="#1F1814"/>
+  </g>
+
+  <!-- Ayam Goreng -->
+  <path d="M485 570 C485 510 555 480 618 518 C655 540 662 595 622 628 C575 665 485 636 485 570 Z" fill="#B56A1E" stroke="#6B3A0E" stroke-width="5"/>
+  <ellipse cx="555" cy="560" rx="28" ry="14" fill="#D48B36" opacity="0.65"/>
+
+  <!-- Kemangi leaves & cucumber lalapan -->
+  <circle cx="772" cy="402" r="44" fill="#A6CE82" stroke="#266341" stroke-width="6"/>
+  <circle cx="772" cy="402" r="24" fill="#DDF0C8"/>
+  <circle cx="798" cy="462" r="46" fill="#A6CE82" stroke="#266341" stroke-width="6"/>
+  <circle cx="798" cy="462" r="25" fill="#DDF0C8"/>
+  <path d="M685 330 C698 272 752 252 778 278 C762 325 718 352 685 330 Z" fill="#266341"/>
+  <path d="M726 355 C758 310 812 308 828 342 C798 378 752 385 726 355 Z" fill="#2F7A50"/>
+
+  <!-- Stone cobek sambal terasi -->
+  <circle cx="732" cy="542" r="96" fill="#2C2520" stroke="#1F1814" stroke-width="10"/>
+  <circle cx="732" cy="542" r="76" fill="#C4361D"/>
+  <circle cx="716" cy="526" r="14" fill="#E04E32" opacity="0.7"/>
+  <circle cx="752" cy="554" r="11" fill="#9E2511" opacity="0.8"/>
+  <path d="M708 552 C725 540 745 542 762 530" stroke="#F8D29D" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+
+  <!-- Honest owner drop-in guide strip at bottom -->
+  <rect x="275" y="796" width="650" height="58" rx="14" fill="#1F1814" fill-opacity="0.88"/>
+  <text x="600" y="831" text-anchor="middle" fill="#FAF6EF" font-family="system-ui, sans-serif" font-size="20" font-weight="600">
+    Slot Foto Asli Mas Koko · Taruh di public/images/hero-pecel-lele.jpg
+  </text>
+</svg>
