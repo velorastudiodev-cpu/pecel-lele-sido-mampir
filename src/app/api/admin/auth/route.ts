@@ -1,9 +1,17 @@
+import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { checkRateLimit, getClientIp, rateLimitExceededResponse } from '@/lib/rate-limit';
 import {
   authenticateLocalStaff,
+  bindOrVerifyStaffDevice,
+  deviceCookieOptions,
+  isEmailAllowedStaff,
   LOCAL_STAFF_COOKIE,
+  signDeviceCookie,
   signLocalStaffToken,
+  STAFF_DEVICE_COOKIE,
+  verifyDeviceCookie,
 } from '@/lib/staff-auth';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
@@ -15,6 +23,14 @@ const loginSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  if (!checkRateLimit(`admin-auth:${ip}`, 6, 5 * 60_000)) {
+    return rateLimitExceededResponse(
+      'Terlalu banyak percobaan login gagal. Tunggu 5 menit lalu coba lagi.',
+      300
+    );
+  }
+
   try {
     const body = await request.json();
     const parsed = loginSchema.safeParse(body);
@@ -25,6 +41,17 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!isEmailAllowedStaff(parsed.data.email)) {
+      return NextResponse.json(
+        { error: 'Akses ditolak. Portal ini hanya mengizinkan akun Developer & HP Ibu.' },
+        { status: 403 }
+      );
+    }
+
+    const cookieStore = await cookies();
+    const existingCookieDeviceId = verifyDeviceCookie(cookieStore.get(STAFF_DEVICE_COOKIE)?.value);
+    const userAgent = request.headers.get('user-agent');
+
     if (!isSupabaseConfigured()) {
       const staff = authenticateLocalStaff(parsed.data.email, parsed.data.password);
       if (!staff) {
@@ -33,7 +60,20 @@ export async function POST(request: Request) {
           { status: 401 }
         );
       }
-      const res = NextResponse.json({ staff }, { status: 200 });
+      const binding = await bindOrVerifyStaffDevice({
+        staffId: staff.id,
+        email: staff.email,
+        existingCookieDeviceId,
+        userAgent,
+      });
+      if (!binding.ok) {
+        return NextResponse.json({ error: binding.reason }, { status: 403 });
+      }
+
+      const res = NextResponse.json(
+        { staff, deviceBound: true, newlyRegisteredDevice: binding.isNewlyBound },
+        { status: 200 }
+      );
       res.cookies.set(LOCAL_STAFF_COOKIE, signLocalStaffToken(staff.email), {
         httpOnly: true,
         sameSite: 'lax',
@@ -41,6 +81,7 @@ export async function POST(request: Request) {
         path: '/',
         maxAge: 60 * 60 * 24 * 7,
       });
+      res.cookies.set(STAFF_DEVICE_COOKIE, signDeviceCookie(binding.deviceId), deviceCookieOptions());
       return res;
     }
 
@@ -65,15 +106,27 @@ export async function POST(request: Request) {
       .eq('is_active', true)
       .maybeSingle();
 
-    if (!profile) {
-      await supabase.auth.signOut();
+    if (!profile || !isEmailAllowedStaff(profile.email)) {
+      await supabase.auth.signOut({ scope: 'local' });
       return NextResponse.json(
-        { error: 'Akun ini belum terdaftar sebagai staf aktif warung.' },
+        { error: 'Akun ini tidak masuk daftar 2 pengguna resmi warung.' },
         { status: 403 }
       );
     }
 
-    return NextResponse.json(
+    const binding = await bindOrVerifyStaffDevice({
+      staffId: profile.id,
+      email: profile.email,
+      existingCookieDeviceId,
+      userAgent,
+    });
+
+    if (!binding.ok) {
+      await supabase.auth.signOut({ scope: 'local' });
+      return NextResponse.json({ error: binding.reason }, { status: 403 });
+    }
+
+    const res = NextResponse.json(
       {
         staff: {
           id: profile.id,
@@ -81,9 +134,13 @@ export async function POST(request: Request) {
           fullName: profile.full_name,
           role: profile.role,
         },
+        deviceBound: true,
+        newlyRegisteredDevice: binding.isNewlyBound,
       },
       { status: 200 }
     );
+    res.cookies.set(STAFF_DEVICE_COOKIE, signDeviceCookie(binding.deviceId), deviceCookieOptions());
+    return res;
   } catch {
     return NextResponse.json({ error: 'Gagal memproses login staf.' }, { status: 500 });
   }
@@ -92,7 +149,7 @@ export async function POST(request: Request) {
 export async function DELETE() {
   if (isSupabaseConfigured()) {
     const supabase = await createServerSupabaseClient();
-    if (supabase) await supabase.auth.signOut();
+    if (supabase) await supabase.auth.signOut({ scope: 'local' });
   }
   const res = NextResponse.json({ ok: true }, { status: 200 });
   res.cookies.set(LOCAL_STAFF_COOKIE, '', {

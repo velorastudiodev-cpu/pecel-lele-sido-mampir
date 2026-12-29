@@ -1,9 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Info, Loader2, Lock, Mail } from 'lucide-react';
+import { ArrowLeft, Info, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 
@@ -52,25 +51,36 @@ export function StaffLoginForm({ isLocalPreview }: StaffLoginFormProps) {
     void submitLogin(email, password);
   }
 
+  const publicSiteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://pecel-lele-sido-mampir.vercel.app';
+
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
-      <Link
-        href="/"
+      <a
+        href={publicSiteUrl}
         className="mb-6 inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-ink-muted hover:text-ink"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-        <span>Kembali ke Beranda Warung</span>
-      </Link>
+        <span>Buka Web Pelanggan</span>
+      </a>
 
       <div className="rounded-3xl border border-border bg-surface p-6 sm:p-8">
-        <BrandLogo compact />
+        <BrandLogo compact href="/admin/login" />
 
         <h1 className="mt-6 font-display text-2xl font-extrabold text-ink">
-          Masuk Panel Kasir &amp; Dapur
+          Portal Khusus Staf Warung
         </h1>
         <p className="mt-1.5 text-sm text-ink-muted">
-          Khusus Admin (Mas Koko) dan Staf Dapur (HP Ibu). Pelanggan tidak perlu login di sini.
+          Hanya untuk 2 perangkat terdaftar: Developer (Admin) dan HP Ibu (Dapur).
         </p>
+
+        <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-border bg-bg px-3.5 py-3 text-xs leading-relaxed text-ink-muted">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" strokeWidth={2} aria-hidden="true" />
+          <span>
+            Login pertama di perangkat baru otomatis mengunci slot perangkat tersebut (maksimal 2
+            perangkat aktif). Perangkat ke-3 akan ditolak otomatis.
+          </span>
+        </div>
 
         {isLocalPreview ? (
           <div className="mt-5 rounded-2xl border border-border bg-surface-warm/70 p-4 text-xs leading-relaxed text-ink-muted">

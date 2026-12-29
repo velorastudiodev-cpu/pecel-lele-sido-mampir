@@ -1,22 +1,27 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Loader2, Plus, Save, Trash2 } from 'lucide-react';
+import { Loader2, Plus, RotateCcw, Save, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { formatRupiah } from '@/lib/format';
+import { formatRupiah, formatWIB } from '@/lib/format';
+import type { StaffDeviceSlot } from '@/lib/staff-auth';
 import type { RewardItem, StoreSettings } from '@/lib/types';
 
 interface PointsSettingsClientProps {
   initialSettings: StoreSettings;
   initialRewards: RewardItem[];
+  initialDeviceSlots: StaffDeviceSlot[];
 }
 
 export function PointsSettingsClient({
   initialSettings,
   initialRewards,
+  initialDeviceSlots,
 }: PointsSettingsClientProps) {
   const [settings, setSettings] = useState(initialSettings);
   const [rewards, setRewards] = useState(initialRewards);
+  const [deviceSlots, setDeviceSlots] = useState<StaffDeviceSlot[]>(initialDeviceSlots);
+  const [resettingStaffId, setResettingStaffId] = useState<string | null>(null);
   const [savingRules, setSavingRules] = useState(false);
 
   const [rwTitle, setRwTitle] = useState('');
@@ -24,6 +29,35 @@ export function PointsSettingsClient({
   const [rwValue, setRwValue] = useState('10000');
   const [rwDesc, setRwDesc] = useState('');
   const [savingReward, setSavingReward] = useState(false);
+
+  async function handleResetDevice(slot: StaffDeviceSlot) {
+    if (
+      !window.confirm(
+        `Reset kunci perangkat untuk ${slot.fullName} (${slot.email})? Perangkat lama akan langsung keluar dan slot terbuka untuk perangkat baru.`
+      )
+    ) {
+      return;
+    }
+    setResettingStaffId(slot.staffId);
+    try {
+      const res = await fetch('/api/admin/devices', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ staffId: slot.staffId }),
+      });
+      const data = (await res.json()) as { devices?: StaffDeviceSlot[]; error?: string };
+      if (!res.ok || !data.devices) {
+        toast.error(data.error ?? 'Gagal mereset slot perangkat.');
+        return;
+      }
+      setDeviceSlots(data.devices);
+      toast.success(`Slot perangkat ${slot.fullName} berhasil direset.`);
+    } catch {
+      toast.error('Koneksi bermasalah saat mereset perangkat.');
+    } finally {
+      setResettingStaffId(null);
+    }
+  }
 
   async function handleSaveRules(e: FormEvent) {
     e.preventDefault();
@@ -392,6 +426,80 @@ export function PointsSettingsClient({
                   <span>Hapus</span>
                 </button>
               </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section
+        aria-label="Keamanan dua perangkat staf"
+        className="rounded-3xl border border-border bg-surface p-5 sm:p-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink">
+              <ShieldCheck className="h-5 w-5 text-success" strokeWidth={2} aria-hidden="true" />
+              <span>Keamanan Portal Staf (Maks. 2 Perangkat)</span>
+            </h2>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              Hanya 2 akun resmi (Developer &amp; HP Ibu) dengan masing-masing 1 perangkat terkunci.
+              Gunakan tombol Reset jika ganti HP atau browser.
+            </p>
+          </div>
+          <span className="tabular-nums rounded-full bg-surface-warm px-3 py-1 text-xs font-bold text-ink">
+            {deviceSlots.filter((d) => d.isBound).length} / 2 Perangkat Terdaftar
+          </span>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+          {deviceSlots.map((slot) => (
+            <div
+              key={slot.staffId}
+              className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-bg p-4"
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-display text-sm font-bold text-ink">{slot.fullName}</span>
+                  <span
+                    className={
+                      slot.isBound
+                        ? 'rounded-full bg-success-tint px-2 py-0.5 text-[11px] font-bold text-success'
+                        : 'rounded-full bg-gold-tint px-2 py-0.5 text-[11px] font-bold text-gold-ink'
+                    }
+                  >
+                    {slot.isBound ? 'Terkunci 1 Device' : 'Slot Kosong (Siap Login)'}
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate font-mono text-xs text-ink-muted">{slot.email}</p>
+                {slot.isBound ? (
+                  <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-ink">
+                    <Smartphone className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
+                    <span>
+                      {slot.deviceLabel || 'Perangkat Terdaftar'}
+                      {slot.boundAt ? ` · ${formatWIB(slot.boundAt)}` : ''}
+                    </span>
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-xs text-ink-muted">
+                    Belum ada perangkat terdaftar. Login pertama akan mengunci perangkat otomatis.
+                  </p>
+                )}
+              </div>
+
+              {slot.isBound ? (
+                <button
+                  type="button"
+                  disabled={resettingStaffId === slot.staffId}
+                  onClick={() => void handleResetDevice(slot)}
+                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-error hover:bg-[#FEF2F2] disabled:opacity-55"
+                >
+                  {resettingStaffId === slot.staffId ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                  <span>Reset</span>
+                </button>
+              ) : null}
             </div>
           ))}
         </div>

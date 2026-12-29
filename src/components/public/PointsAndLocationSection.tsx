@@ -155,12 +155,6 @@ export function PointsAndLocationSection({
               <Link href="/member" className="underline-offset-4 hover:text-white hover:underline">
                 Kartu Member Poin
               </Link>
-              <Link
-                href="/admin/login"
-                className="underline-offset-4 hover:text-white hover:underline"
-              >
-                Panel Kasir &amp; Dapur
-              </Link>
             </div>
           </div>
 

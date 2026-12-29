@@ -8,7 +8,7 @@ import {
   listOrders,
   listPendingClaims,
 } from '@/lib/data-store';
-import { getCurrentStaff } from '@/lib/staff-auth';
+import { getCurrentStaff, listStaffDeviceSlots } from '@/lib/staff-auth';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 
 export const dynamic = 'force-dynamic';
@@ -23,11 +23,12 @@ export default async function AdminPointsSettingsPage() {
   if (!staff) redirect('/admin/login');
   if (staff.role !== 'admin') redirect('/admin/pesanan');
 
-  const [settings, rewards, orders, claims] = await Promise.all([
+  const [settings, rewards, orders, claims, deviceSlots] = await Promise.all([
     getStoreSettings(),
     getRewards(true),
     listOrders('baru'),
     listPendingClaims(),
+    listStaffDeviceSlots(),
   ]);
 
   return (
@@ -37,7 +38,11 @@ export default async function AdminPointsSettingsPage() {
       pendingOrdersCount={orders.length}
       pendingClaimsCount={claims.length}
     >
-      <PointsSettingsClient initialSettings={settings} initialRewards={rewards} />
+      <PointsSettingsClient
+        initialSettings={settings}
+        initialRewards={rewards}
+        initialDeviceSlots={deviceSlots}
+      />
     </AdminShell>
   );
 }

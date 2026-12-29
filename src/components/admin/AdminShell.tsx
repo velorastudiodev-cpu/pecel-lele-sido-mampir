@@ -149,13 +149,18 @@ export function AdminShell({
           </nav>
 
           <div className="mt-6 border-t border-white/10 px-3 pt-4">
-            <Link
-              href="/"
+            <a
+              href={
+                process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+                'https://pecel-lele-sido-mampir.vercel.app'
+              }
+              target="_blank"
+              rel="noopener noreferrer"
               className="flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#C8B9AA] hover:bg-white/10 hover:text-white"
             >
               <Grid2x2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>Lihat Web Publik</span>
-            </Link>
+              <span>Buka Web Pelanggan</span>
+            </a>
           </div>
         </div>
 
